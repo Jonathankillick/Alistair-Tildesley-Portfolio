@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Album Wall Hero — Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: #0a0a0a;
+    color: #eee;
+  }
+
+  /* ---------- Infinite pannable canvas ---------- */
+  .hero {
+    position: relative;
+    height: 100vh;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+  }
+  .hero.dragging {
+    cursor: grabbing;
+  }
+  .world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .tile {
+    position: absolute;
+    display: block;
+    overflow: visible;
+    color: #fff;
+    background: #000;
+    isolation: isolate;
+    border: none;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    font: inherit;
+    transform-origin: center;
+    transition: transform .35s ease, box-shadow .35s ease;
+    perspective: 900px;
+  }
+  .tile:hover {
+    transform: scale(1.18);
+    box-shadow: 0 25px 60px rgba(0,0,0,.65);
+    z-index: 10;
+  }
+  .tile .art {
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* open indicator on hover, like the screensaver's play button */
+  .tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0);
+    transition: background .25s ease;
+    pointer-events: none;
+  }
+  .tile:hover::after {
+    background: rgba(0,0,0,.35);
+  }
+  .tile .open-icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(.8);
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 2;
+  }
+  .tile:hover .open-icon {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .open-icon svg { width: 16px; height: 16px; fill: #111; margin-left: 2px; }
+  .open-icon.is-contact {
+    width: auto;
+    max-width: calc(100% - 48px);
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #111;
+  }
+
+  /* ---------- Full-page project popup ---------- */
+  .modal {
+    position: fixed;
+    inset: 20px;
+    border-radius: 16px;
+    overflow: hidden;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.02);
+    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
+  }
+  .modal.open {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    background: var(--modal-color, #222);
+  }
+  .modal-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.45);
+  }
+  .modal-content {
+    position: relative;
+    max-width: 34em;
+  }
+  .modal-content h2 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    margin: 0 0 .75rem;
+  }
+  .modal-content p {
+    opacity: .8;
+    font-size: 1.05rem;
+    margin: 0;
+  }
+  .modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s ease;
+  }
+  .modal-close:hover {
+    background: rgba(255,255,255,.25);
+  }
+</style>
+</head>
+<body>
+
+  <section class="hero" id="hero">
+    <div class="world" id="world"></div>
+  </section>
+
+  <div class="modal" id="modal">
+    <div class="modal-bg" id="modalBg"></div>
+    <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+    <div class="modal-content">
+      <h2 id="modalTitle"></h2>
+      <p>Placeholder project details. Replace with real release info, embedded
+      player, credits, streaming links, etc.</p>
+    </div>
+  </div>
+
+<script>
+  // Real cover art, served from the "Album artwork" folder next to this file.
+  const localArt = (filename) => `Album%20artwork/${encodeURIComponent(filename)}`;
+  const albums = [
+    { title: "Colfax Abbey",      color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg") },
+    { title: "Dandelion",         color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg") },
+    { title: "Emerald Down",      color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
+    { title: "Windstorm",         color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg") },
+    { title: "Aquarium",          color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg") },
+    { title: "Spanglish",         color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
+    { title: "Immaculate",        color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg") },
+    { title: "Newtown Sessions",  color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg") },
+    { title: "School of Bells",   color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg") },
+    { title: "Bobby's Return",    color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
+    { title: "Hoop Life",         color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
+    { title: "Generic Flipper",   color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
+    // Remaining covers from the folder — placeholder titles until real ones are provided.
+    { title: "Untitled 1",        color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg") },
+    { title: "Untitled 2",        color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg") },
+    { title: "Untitled 3",        color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg") },
+    { title: "Untitled 4",        color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
+    { title: "Untitled 5",        color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
+    { title: "Untitled 6",        color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02_2.jpg") },
+    { title: "Untitled 7",        color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_20.jpg") },
+    { title: "Untitled 8",        color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_21.jpg") },
+    { title: "Untitled 9",        color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
+    { title: "Untitled 10",       color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg") },
+    { title: "Untitled 11",       color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg") },
+    { title: "Untitled 12",       color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg") },
+    { title: "Untitled 13",       color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
+    { title: "Untitled 14",       color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
+    { title: "Untitled 15",       color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg") },
+    { title: "Untitled 16",       color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg") },
+    { title: "Untitled 17",       color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg") },
+    { title: "Untitled 18",       color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
+  ];
+
+  const hero = document.getElementById("hero");
+  const world = document.getElementById("world");
+  const modal = document.getElementById("modal");
+  const modalBg = document.getElementById("modalBg");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalClose = document.getElementById("modalClose");
+
+  const TILE_SIZE = 220; // px, fixed — tiles are never cropped or stretched
+  const BUFFER = 2; // extra tiles rendered past each edge so panning never pops
+  let lastFocused = null;
+
+  // Sets only the artwork properties, leaving other inline styles (like the
+  // flip transform below) untouched — unlike cssText, which would wipe them.
+  function applyArt(art, album) {
+    // Note: only ever set the `backgroundImage`/`backgroundColor` longhands
+    // here, never the `background` shorthand — assigning the shorthand via
+    // inline style resets background-size/position to their defaults too,
+    // which silently overrides the class's `cover`/`center` rules.
+    if (album.img) {
+      art.style.backgroundColor = "";
+      art.style.backgroundImage = `url('${album.img}')`;
+    } else {
+      art.style.backgroundImage = "none";
+      art.style.backgroundColor = album.color;
+    }
+  }
+
+  const playIconSVG = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+  const CONTACT_MAILTO = "mailto:hello@alistairtildesley.com";
+
+  // The hover indicator is normally a play button; for the one album
+  // flagged `contact: true` it's a "Contact me" CTA instead. Called both on
+  // tile creation and after every flip, since which album a tile is
+  // showing changes over time.
+  function renderIndicator(openIcon, album) {
+    if (album.contact) {
+      openIcon.className = "open-icon is-contact";
+      openIcon.textContent = "Contact me";
+    } else {
+      openIcon.className = "open-icon";
+      openIcon.innerHTML = playIconSVG;
+    }
+  }
+
+  function openModal(album, triggerEl) {
+    lastFocused = triggerEl;
+    modal.style.setProperty("--modal-color", album.color);
+    modalTitle.textContent = album.title;
+    modal.classList.add("open");
+    modalClose.focus();
+    document.addEventListener("keydown", onModalKeydown);
+  }
+
+  function closeModal() {
+    modal.classList.remove("open");
+    document.removeEventListener("keydown", onModalKeydown);
+    if (lastFocused) lastFocused.focus();
+  }
+
+  function onModalKeydown(e) {
+    if (e.key === "Escape") closeModal();
+  }
+
+  modalClose.addEventListener("click", closeModal);
+  modalBg.addEventListener("click", closeModal);
+
+  // ---- Deterministic content per cell, so panning away and back always
+  // shows the same album at the same world coordinate. ----
+  function hashCell(col, row) {
+    let h = (col * 374761393) ^ (row * 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h = h ^ (h >>> 16);
+    return h >>> 0;
+  }
+  // Memoized so re-visiting a cell (or resolving a neighbor's neighbor) is
+  // O(1) after the first time, and capped in recursion depth so a
+  // never-before-seen cell far from anything cached can't recurse forever
+  // in an infinite grid (there's no natural "edge" to bottom out at).
+  const albumCache = new Map();
+  function albumForCell(col, row, depth) {
+    depth = depth || 0;
+    const key = `${col},${row}`;
+    const cached = albumCache.get(key);
+    if (cached) return cached;
+
+    let idx = hashCell(col, row) % albums.length;
+    if (depth < 32) {
+      // Only the left/up neighbors are resolved by the time this cell is —
+      // that's enough: whichever of the right/down neighbors gets resolved
+      // later will in turn check back against this cell, so no orthogonal
+      // pair ever ends up matching, regardless of generation order.
+      const leftAlbum = albumForCell(col - 1, row, depth + 1);
+      const topAlbum = albumForCell(col, row - 1, depth + 1);
+      while (albums[idx] === leftAlbum || albums[idx] === topAlbum) {
+        idx = (idx + 1) % albums.length;
+      }
+    }
+    const album = albums[idx];
+    albumCache.set(key, album);
+    return album;
+  }
+
+  // ---- Tile pool: DOM nodes are created/destroyed only for the range of
+  // cells currently within view (+ buffer), keyed by "col,row". ----
+  const tiles = new Map();
+
+  function createAlbumTile(col, row) {
+    let current = albumForCell(col, row);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tile";
+
+    const art = document.createElement("div");
+    art.className = "art";
+    applyArt(art, current);
+
+    const openIcon = document.createElement("div");
+    renderIndicator(openIcon, current);
+
+    button.appendChild(art);
+    button.appendChild(openIcon);
+    button.addEventListener("click", () => {
+      if (justDragged) return;
+      if (current.contact) {
+        window.location.href = CONTACT_MAILTO;
+      } else {
+        openModal(current, button);
+      }
+    });
+
+    // Each tile cycles independently, like the screensaver — slow and
+    // sparse, so with a whole grid of tiles only a couple are ever spinning
+    // at once (calm, not chaotic). The initial delay is spread out too, so
+    // tiles don't all take their first flip in a single opening burst.
+    const period = 34000 + Math.random() * 26000;
+    const delay = Math.random() * 8000;
+    let intervalId = null;
+    const timeoutId = setTimeout(() => {
+      intervalId = setInterval(() => {
+        // 3D flip: rotate to edge-on, swap the artwork while it's invisible,
+        // then continue the rotation through to reveal the new cover —
+        // reads as one continuous spin rather than a cut.
+        art.style.transition = "transform .6s ease-in-out";
+        art.style.transform = "rotateY(90deg)";
+        setTimeout(() => {
+          const albumIndex = (albums.indexOf(current) + 1) % albums.length;
+          current = albums[albumIndex];
+          applyArt(art, current);
+          renderIndicator(openIcon, current);
+
+          art.style.transition = "none";
+          art.style.transform = "rotateY(-90deg)";
+          void art.offsetWidth; // force reflow so the jump isn't animated
+          art.style.transition = "transform .6s ease-in-out";
+          art.style.transform = "rotateY(0deg)";
+        }, 600);
+      }, period);
+    }, delay);
+
+    return {
+      el: button,
+      cleanup: () => {
+        clearTimeout(timeoutId);
+        if (intervalId) clearInterval(intervalId);
+      },
+    };
+  }
+
+  function updateTiles() {
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    const colStart = Math.floor(-panX / TILE_SIZE) - BUFFER;
+    const colEnd = Math.ceil((viewW - panX) / TILE_SIZE) + BUFFER;
+    const rowStart = Math.floor(-panY / TILE_SIZE) - BUFFER;
+    const rowEnd = Math.ceil((viewH - panY) / TILE_SIZE) + BUFFER;
+
+    const needed = new Set();
+    for (let row = rowStart; row <= rowEnd; row++) {
+      for (let col = colStart; col <= colEnd; col++) {
+        needed.add(`${col},${row}`);
+      }
+    }
+
+    // Remove tiles that scrolled out of range.
+    for (const [key, tile] of tiles) {
+      if (!needed.has(key)) {
+        tile.cleanup();
+        tile.el.remove();
+        tiles.delete(key);
+      }
+    }
+
+    // Add newly visible tiles.
+    for (const key of needed) {
+      if (tiles.has(key)) continue;
+      const [col, row] = key.split(",").map(Number);
+      const tile = createAlbumTile(col, row);
+      tile.el.style.left = `${col * TILE_SIZE}px`;
+      tile.el.style.top = `${row * TILE_SIZE}px`;
+      tile.el.style.width = `${TILE_SIZE}px`;
+      tile.el.style.height = `${TILE_SIZE}px`;
+      world.appendChild(tile.el);
+      tiles.set(key, tile);
+    }
+  }
+
+  // ---- Pan state + pointer drag with momentum ----
+  let panX = 0;
+  let panY = 0;
+  let velX = 0;
+  let velY = 0;
+  let isDragging = false;
+  let dragDistance = 0;
+  let justDragged = false;
+  let lastX = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let inertiaFrame = null;
+  let loopActive = false;
+  let lastWheelT = 0;
+  const MAX_VEL = 60; // px per frame, guards against lag-spike dt producing huge velocity
+
+  function applyTransform() {
+    world.style.transform = `translate3d(${panX}px, ${panY}px, 0)`;
+  }
+
+  // A single continuous loop drives all momentum — both the coast after a
+  // drag release and wheel/trackpad panning feed into the same velX/velY,
+  // so there's no separate "stopped scrolling, now start the coast" step
+  // (and therefore no lag): it just keeps decaying whatever velocity was
+  // most recently fed in, smoothly, every frame.
+  function stepInertia() {
+    panX += velX;
+    panY += velY;
+    velX *= 0.94;
+    velY *= 0.94;
+    applyTransform();
+    updateTiles();
+    if (Math.abs(velX) > 0.4 || Math.abs(velY) > 0.4) {
+      inertiaFrame = requestAnimationFrame(stepInertia);
+    } else {
+      loopActive = false;
+    }
+  }
+
+  function ensureLoopRunning() {
+    if (loopActive) return;
+    loopActive = true;
+    inertiaFrame = requestAnimationFrame(stepInertia);
+  }
+
+  hero.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    dragDistance = 0;
+    hero.classList.add("dragging");
+    // Note: deliberately NOT using setPointerCapture — capturing the pointer
+    // to `hero` retargets the eventual "click" event to `hero` itself, which
+    // means individual tile buttons never see it and never open the modal.
+    // Listening on window for move/up instead achieves the same "keep
+    // tracking the drag outside the element" behavior without that side effect.
+    cancelAnimationFrame(inertiaFrame);
+    loopActive = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastT = performance.now();
+    velX = 0;
+    velY = 0;
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    const now = performance.now();
+    const dt = Math.max(now - lastT, 1);
+
+    panX += dx;
+    panY += dy;
+    dragDistance += Math.hypot(dx, dy);
+    velX = Math.max(-MAX_VEL, Math.min(MAX_VEL, (dx / dt) * 16.67));
+    velY = Math.max(-MAX_VEL, Math.min(MAX_VEL, (dy / dt) * 16.67));
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastT = now;
+
+    applyTransform();
+    updateTiles();
+  });
+
+  function endDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    hero.classList.remove("dragging");
+    if (dragDistance > 6) {
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 0);
+    }
+    ensureLoopRunning();
+  }
+
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  // ---- Scroll wheel / trackpad panning (up/down/left/right). Each tick
+  // just feeds velocity into the same continuous loop (see stepInertia
+  // above) — no direct pan mutation here, no debounce/delay. That loop is
+  // already running (or starts on the very next frame) and keeps decaying
+  // whatever velocity it was last given, so scrolling and the ease-out
+  // afterward are the same motion, not two separate steps.
+  hero.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    // deltaMode 0 = pixels (trackpad, most mice), 1 = lines, 2 = pages.
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+    const dx = -e.deltaX * scale;
+    const dy = -e.deltaY * scale;
+
+    const now = performance.now();
+    const dt = Math.max(now - lastWheelT, 1);
+    lastWheelT = now;
+
+    velX = Math.max(-MAX_VEL, Math.min(MAX_VEL, (dx / dt) * 16.67));
+    velY = Math.max(-MAX_VEL, Math.min(MAX_VEL, (dy / dt) * 16.67));
+
+    ensureLoopRunning();
+  }, { passive: false });
+
+  applyTransform();
+  updateTiles();
+
+  let resizeRAF;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeRAF);
+    resizeRAF = requestAnimationFrame(updateTiles);
+  });
+</script>
+
+</body>
+</html>
