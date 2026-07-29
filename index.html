@@ -582,6 +582,23 @@
     world.style.transform = `translate3d(${panX}px, ${panY}px, 0)`;
   }
 
+  // updateTiles() diffs the grid and creates/destroys DOM nodes — real work,
+  // unlike applyTransform() which is a single GPU-only style write. Touch
+  // fires pointermove far more often than a mouse typically does, so
+  // calling updateTiles() straight from that handler was blocking the main
+  // thread on every touch move and making finger-drag panning feel janky.
+  // Batching it to at most once per frame keeps the transform (and so the
+  // visible drag) perfectly responsive while the heavier pool work happens
+  // on its own schedule.
+  let tileUpdateTimer = null;
+  function scheduleTileUpdate() {
+    if (tileUpdateTimer) return;
+    tileUpdateTimer = setTimeout(() => {
+      tileUpdateTimer = null;
+      updateTiles();
+    }, 16);
+  }
+
   // A single continuous loop drives all momentum — both the coast after a
   // drag release and wheel/trackpad panning feed into the same velX/velY,
   // so there's no separate "stopped scrolling, now start the coast" step
@@ -643,7 +660,7 @@
     lastT = now;
 
     applyTransform();
-    updateTiles();
+    scheduleTileUpdate();
   });
 
   function endDrag() {
