@@ -202,37 +202,36 @@
   // Real cover art, served from the "Album artwork" folder next to this file.
   const localArt = (filename) => `Album%20artwork/${encodeURIComponent(filename)}`;
   const albums = [
-    { title: "Colfax Abbey",      color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg") },
-    { title: "Dandelion",         color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg") },
-    { title: "Emerald Down",      color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
-    { title: "Windstorm",         color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg") },
-    { title: "Aquarium",          color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg") },
-    { title: "Spanglish",         color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
-    { title: "Immaculate",        color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg") },
-    { title: "Newtown Sessions",  color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg") },
-    { title: "School of Bells",   color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg") },
-    { title: "Bobby's Return",    color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
-    { title: "Hoop Life",         color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
-    { title: "Generic Flipper",   color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
-    // Remaining covers from the folder — placeholder titles until real ones are provided.
-    { title: "Untitled 1",        color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg") },
-    { title: "Untitled 2",        color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg") },
-    { title: "Untitled 3",        color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg") },
-    { title: "Untitled 4",        color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
-    { title: "Untitled 5",        color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
-    { title: "Untitled 6",        color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02_2.jpg") },
-    { title: "Untitled 7",        color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_20.jpg") },
-    { title: "Untitled 8",        color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_21.jpg") },
-    { title: "Untitled 9",        color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
-    { title: "Untitled 10",       color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg") },
-    { title: "Untitled 11",       color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg") },
-    { title: "Untitled 12",       color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg") },
-    { title: "Untitled 13",       color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
-    { title: "Untitled 14",       color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
-    { title: "Untitled 15",       color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg") },
-    { title: "Untitled 16",       color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg") },
-    { title: "Untitled 17",       color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg") },
-    { title: "Untitled 18",       color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
+    { artist: "Unknown", album: "Colfax Abbey",      year: "2024", credits: "Photography", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg") },
+    { artist: "Unknown", album: "Dandelion",         year: "2024", credits: "Design", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg") },
+    { artist: "Unknown", album: "Emerald Down",      year: "2024", credits: "Illustration", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
+    { artist: "Unknown", album: "Windstorm",         year: "2024", credits: "Photography", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg") },
+    { artist: "Various Artists", album: "The Faithful", year: "2023", credits: "A Tribute to Marianne Faithfull", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg") },
+    { artist: "Unknown", album: "Spanglish",         year: "2024", credits: "Design", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
+    { artist: "Charli XCX", album: "Brat",           year: "2024", credits: "Directed by Chlorine", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg") },
+    { artist: "Various Artists", album: "Nine Songs by David Bowie", year: "2018", credits: "Cover Design", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg") },
+    { artist: "Iggy Pop", album: "Lust For Life",   year: "1977", credits: "Produced by David Bowie & Iggy Pop", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg") },
+    { artist: "Unknown", album: "Bobby's Return",    year: "2024", credits: "Photography", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
+    { artist: "Unknown", album: "Hoop Life",         year: "2024", credits: "Design", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
+    { artist: "Unknown", album: "Generic Flipper",   year: "2024", credits: "Photography", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
+    { artist: "Adekunle Gold", album: "Catch Me If You Can", year: "2018", credits: "Produced by Various", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg") },
+    { artist: "Darkoo", album: "There She Go",       year: "2022", credits: "Feat. Mayorkun", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg") },
+    { artist: "Mozart Estate", album: "Pop-Up! Ker-Ching!", year: "2020", credits: "Design & Illustration", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg") },
+    { artist: "Unknown", album: "Neon Dreams",       year: "2024", credits: "Art Direction", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
+    { artist: "Unknown", album: "Untitled 5",        year: "2024", credits: "Photography", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
+    { artist: "Unknown", album: "Untitled 6",        year: "2024", credits: "Photography", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02_2.jpg") },
+    { artist: "Unknown", album: "Untitled 7",        year: "2024", credits: "Group Portrait", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_20.jpg") },
+    { artist: "Blue Lab Beats", album: "Power",      year: "2024", credits: "Music & Design", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_21.jpg") },
+    { artist: "Eliza and the Bear", album: "Untitled", year: "2024", credits: "Art Direction", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
+    { artist: "Philip Rambow", album: "I'm an Artist", year: "2020", credits: "Guitar & Vocals", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg") },
+    { artist: "Unknown", album: "Untitled 11",       year: "2024", credits: "Photography", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg") },
+    { artist: "Doja Cat", album: "Hot Pink",         year: "2019", credits: "Produced by Various", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg") },
+    { artist: "Unknown", album: "Untitled 13",       year: "2024", credits: "Artwork", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
+    { artist: "Unknown", album: "Untitled 14",       year: "2024", credits: "Photography", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
+    { artist: "Burna Boy", album: "African Giant",   year: "2019", credits: "Produced by Various", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg") },
+    { artist: "Robbie Williams", album: "Take the Crown", year: "2012", credits: "Produced by Various", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg") },
+    { artist: "Cat Power", album: "Sings Dylan",     year: "2015", credits: "1966 Royal Albert Hall", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg") },
+    { artist: "Alistair Tildesley", album: "Contact", year: "2024", credits: "hello@alistairtildesley.com", color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
   ];
 
   const hero = document.getElementById("hero");
@@ -362,6 +361,10 @@
     applyModalTextColor(album.color);
     setModalOrigin(triggerEl.getBoundingClientRect());
     document.addEventListener("keydown", onModalKeydown);
+
+    // Populate modal lines with album metadata
+    const lines = [album.artist, album.album, album.year, album.credits];
+    modalLines.forEach((el, i) => { el.textContent = lines[i] || ""; });
 
     // Force a synchronous reflow so the browser commits the "positioned
     // over the tile" state before we switch to .open — otherwise it can
