@@ -129,38 +129,34 @@
     padding: 2rem;
     opacity: 0;
     visibility: hidden;
-    transform: scale(1.02);
-    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
+    /* Defaults to no-op (--ox/--oy/--osx/--osy are set from JS at the
+       moment a tile is clicked, to that tile's exact position/size, so the
+       popup visibly grows out of the cover you clicked rather than just
+       fading in from the center — and shrinks back into it on close). */
+    transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--osx, 1), var(--osy, 1));
+    transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
   }
   .modal.open {
     opacity: 1;
     visibility: visible;
-    transform: scale(1);
-    transition: opacity .3s ease, transform .3s ease;
+    transform: translate(0, 0) scale(1, 1);
+    transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1);
   }
   .modal-bg {
     position: absolute;
     inset: 0;
     background: var(--modal-color, #222);
   }
-  .modal-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,.45);
-  }
   .modal-content {
     position: relative;
     max-width: 34em;
   }
-  .modal-content h2 {
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    margin: 0 0 .75rem;
-  }
-  .modal-content p {
-    opacity: .8;
-    font-size: 1.05rem;
+  .modal-content .modal-line {
     margin: 0;
+    font-weight: 700;
+    text-transform: uppercase;
+    line-height: 1.5;
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem);
   }
   .modal-close {
     position: absolute;
@@ -195,9 +191,10 @@
     <div class="modal-bg" id="modalBg"></div>
     <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
     <div class="modal-content">
-      <h2 id="modalTitle"></h2>
-      <p>Placeholder project details. Replace with real release info, embedded
-      player, credits, streaming links, etc.</p>
+      <div class="modal-line">Artist</div>
+      <div class="modal-line">Album</div>
+      <div class="modal-line">Year</div>
+      <div class="modal-line">Credits</div>
     </div>
   </div>
 
@@ -242,10 +239,17 @@
   const world = document.getElementById("world");
   const modal = document.getElementById("modal");
   const modalBg = document.getElementById("modalBg");
-  const modalTitle = document.getElementById("modalTitle");
+  const modalLines = document.querySelectorAll(".modal-line");
   const modalClose = document.getElementById("modalClose");
 
-  const TILE_SIZE = 220; // px, fixed — tiles are never cropped or stretched
+  const MOBILE_BREAKPOINT = 640; // px — below this, size tiles to fit exactly 3 across
+  const DESKTOP_TILE_SIZE = 220; // px, fixed on larger screens
+  function computeTileSize() {
+    return window.innerWidth < MOBILE_BREAKPOINT
+      ? Math.floor(window.innerWidth / 3)
+      : DESKTOP_TILE_SIZE;
+  }
+  let TILE_SIZE = computeTileSize(); // tiles are never cropped or stretched, just resized
   const BUFFER = 2; // extra tiles rendered past each edge so panning never pops
   let lastFocused = null;
 
@@ -282,16 +286,112 @@
     }
   }
 
+  // ---- Popup color = the artwork's own dominant color, not a hand-picked
+  // hex. Sampled once per image (downscaled onto a canvas, then averaged)
+  // and cached, since it never changes for a given image. ----
+  const colorCache = new Map();
+  function extractPrimaryColor(src) {
+    if (colorCache.has(src)) return colorCache.get(src);
+    const promise = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 32;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, size, size);
+          const data = ctx.getImageData(0, 0, size, size).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i];
+            g += data[i + 1];
+            b += data[i + 2];
+            count++;
+          }
+          resolve(`rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`);
+        } catch (err) {
+          resolve(null); // canvas read failed (e.g. cross-origin) — caller falls back
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+    colorCache.set(src, promise);
+    return promise;
+  }
+
+  function parseRGB(colorStr) {
+    if (colorStr[0] === "#") {
+      const n = parseInt(colorStr.slice(1), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    const m = colorStr.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    return m ? { r: +m[1], g: +m[2], b: +m[3] } : { r: 128, g: 128, b: 128 };
+  }
+
+  // Picks black or white text depending on the background's perceived
+  // brightness, so the popup stays legible whatever color gets extracted.
+  function applyModalTextColor(bgColor) {
+    const { r, g, b } = parseRGB(bgColor);
+    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+    const textColor = luminance > 150 ? "#111" : "#fff";
+    modalLines.forEach((el) => { el.style.color = textColor; });
+  }
+
+  // Points the modal's grow/shrink transform at a given element's current
+  // screen position, so it visibly expands out of (or shrinks back into)
+  // that exact spot instead of just fading in from the center.
+  function setModalOrigin(rect) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const modalW = vw - 40; // matches the `inset: 20px` resting size
+    const modalH = vh - 40;
+    const tx = (rect.left + rect.width / 2) - vw / 2;
+    const ty = (rect.top + rect.height / 2) - vh / 2;
+    modal.style.setProperty("--ox", `${tx}px`);
+    modal.style.setProperty("--oy", `${ty}px`);
+    modal.style.setProperty("--osx", rect.width / modalW);
+    modal.style.setProperty("--osy", rect.height / modalH);
+  }
+
   function openModal(album, triggerEl) {
     lastFocused = triggerEl;
     modal.style.setProperty("--modal-color", album.color);
-    modalTitle.textContent = album.title;
+    applyModalTextColor(album.color);
+    setModalOrigin(triggerEl.getBoundingClientRect());
+    document.addEventListener("keydown", onModalKeydown);
+
+    // Force a synchronous reflow so the browser commits the "positioned
+    // over the tile" state before we switch to .open — otherwise it can
+    // coalesce both style changes into one and just snap straight to the
+    // final state, skipping the grow animation entirely.
+    void modal.offsetWidth;
     modal.classList.add("open");
     modalClose.focus();
-    document.addEventListener("keydown", onModalKeydown);
+
+    if (album.img) {
+      extractPrimaryColor(album.img).then((extracted) => {
+        if (!extracted || !modal.classList.contains("open")) return;
+        modal.style.setProperty("--modal-color", extracted);
+        applyModalTextColor(extracted);
+      });
+    }
   }
 
   function closeModal() {
+    // Shrink back into the tile it opened from — but that tile may have
+    // been recycled by now if the canvas got panned while the modal was
+    // open, so fall back to a plain shrink-to-center in that case.
+    if (lastFocused && document.body.contains(lastFocused)) {
+      setModalOrigin(lastFocused.getBoundingClientRect());
+    } else {
+      modal.style.setProperty("--ox", "0px");
+      modal.style.setProperty("--oy", "0px");
+      modal.style.setProperty("--osx", "0.85");
+      modal.style.setProperty("--osy", "0.85");
+    }
     modal.classList.remove("open");
     document.removeEventListener("keydown", onModalKeydown);
     if (lastFocused) lastFocused.focus();
@@ -317,11 +417,20 @@
   // never-before-seen cell far from anything cached can't recurse forever
   // in an infinite grid (there's no natural "edge" to bottom out at).
   const albumCache = new Map();
+  const contactAlbum = albums.find((a) => a.contact);
   function albumForCell(col, row, depth) {
     depth = depth || 0;
     const key = `${col},${row}`;
     const cached = albumCache.get(key);
     if (cached) return cached;
+
+    // World origin is reserved for the contact card, and the view is
+    // centered on it at load (see initial panX/panY below), so it's the
+    // first thing visible on any device.
+    if (col === 0 && row === 0 && contactAlbum) {
+      albumCache.set(key, contactAlbum);
+      return contactAlbum;
+    }
 
     let idx = hashCell(col, row) % albums.length;
     if (depth < 32) {
@@ -331,7 +440,14 @@
       // pair ever ends up matching, regardless of generation order.
       const leftAlbum = albumForCell(col - 1, row, depth + 1);
       const topAlbum = albumForCell(col, row - 1, depth + 1);
-      while (albums[idx] === leftAlbum || albums[idx] === topAlbum) {
+      // The forced origin cell above bypasses the normal mutual check, so
+      // its own left/top neighbors (the only ones that don't naturally
+      // check *against* it) need an explicit nudge here instead.
+      const avoidContact =
+        contactAlbum && ((col === -1 && row === 0) || (col === 0 && row === -1))
+          ? contactAlbum
+          : null;
+      while (albums[idx] === leftAlbum || albums[idx] === topAlbum || albums[idx] === avoidContact) {
         idx = (idx + 1) % albums.length;
       }
     }
@@ -445,8 +561,10 @@
   }
 
   // ---- Pan state + pointer drag with momentum ----
-  let panX = 0;
-  let panY = 0;
+  // Start centered on world cell (0,0) — the contact card — so it's what
+  // greets you on load, on any screen size.
+  let panX = window.innerWidth / 2 - TILE_SIZE / 2;
+  let panY = window.innerHeight / 2 - TILE_SIZE / 2;
   let velX = 0;
   let velY = 0;
   let isDragging = false;
@@ -568,10 +686,25 @@
   applyTransform();
   updateTiles();
 
-  let resizeRAF;
+  let resizeTimer;
   window.addEventListener("resize", () => {
-    cancelAnimationFrame(resizeRAF);
-    resizeRAF = requestAnimationFrame(updateTiles);
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const newSize = computeTileSize();
+      if (newSize !== TILE_SIZE) {
+        // Crossed the mobile/desktop breakpoint — every existing tile's
+        // left/top was positioned using the old TILE_SIZE, so there's no
+        // way to resize them in place. Tear down and let updateTiles()
+        // repopulate at the new size.
+        TILE_SIZE = newSize;
+        for (const tile of tiles.values()) {
+          tile.cleanup();
+          tile.el.remove();
+        }
+        tiles.clear();
+      }
+      updateTiles();
+    }, 150);
   });
 </script>
 
