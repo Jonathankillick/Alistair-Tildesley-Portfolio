@@ -220,6 +220,7 @@
     </div>
   </div>
 
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
 <script>
   // Real cover art, served from the "Album artwork" folder next to this file.
   const localArt = (filename) => `Album%20artwork/${encodeURIComponent(filename)}`;
@@ -264,6 +265,12 @@
   const modalClose = document.getElementById("modalClose");
   const spotifyPlayer = document.getElementById("spotifyPlayer");
   let playerTimer = null;
+  let playerController = null;
+
+  // Spotify's embed API calls this global once its script has loaded; until
+  // then `spotifyAPI` stays null and mountPlayer falls back to a plain iframe.
+  let spotifyAPI = null;
+  window.onSpotifyIframeApiReady = (IFrameAPI) => { spotifyAPI = IFrameAPI; };
 
   const MOBILE_BREAKPOINT = 640; // px — below this, size tiles to fit exactly 3 across
   const DESKTOP_TILE_SIZE = 220; // px, fixed on larger screens
@@ -383,20 +390,49 @@
   // mounted would keep audio running behind a closed modal.
   function clearPlayer() {
     clearTimeout(playerTimer);
+    if (playerController) {
+      try { playerController.destroy(); } catch (err) { /* already torn down */ }
+      playerController = null;
+    }
     spotifyPlayer.classList.remove("is-ready");
     spotifyPlayer.innerHTML = "";
+  }
+
+  function revealPlayer() {
+    void spotifyPlayer.offsetWidth; // commit the pre-fade state first
+    spotifyPlayer.classList.add("is-ready");
   }
 
   function mountPlayer(album) {
     clearPlayer();
     if (!album.spotifyId) return;
     playerTimer = setTimeout(() => {
+      // Preferred path: Spotify's iFrame API, which hands back a controller
+      // we can call play() on. The tile click counts as the user gesture
+      // browsers require, so this is the only shot at starting playback
+      // without the visitor pressing anything.
+      if (spotifyAPI) {
+        const slot = document.createElement("div");
+        spotifyPlayer.appendChild(slot);
+        spotifyAPI.createController(
+          slot,
+          { uri: `spotify:album:${album.spotifyId}`, width: "100%", height: 152 },
+          (controller) => {
+            playerController = controller;
+            controller.addListener("ready", () => {
+              try { controller.play(); } catch (err) { /* blocked — user can press play */ }
+            });
+            revealPlayer();
+          }
+        );
+        return;
+      }
+      // Fallback if the API script didn't load: a plain embed, no autoplay.
       spotifyPlayer.innerHTML =
         `<iframe src="https://open.spotify.com/embed/album/${album.spotifyId}?theme=0"` +
         ` loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"` +
         ` title="Spotify player: ${album.album}"></iframe>`;
-      void spotifyPlayer.offsetWidth; // commit the pre-fade state first
-      spotifyPlayer.classList.add("is-ready");
+      revealPlayer();
     }, 420); // just past the modal's .4s grow
   }
 
