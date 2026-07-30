@@ -195,6 +195,7 @@
       <div class="modal-line">Album</div>
       <div class="modal-line">Year</div>
       <div class="modal-line">Credits</div>
+      <div id="spotify-player" style="margin-top: 2rem;"></div>
     </div>
   </div>
 
@@ -202,20 +203,20 @@
   // Real cover art, served from the "Album artwork" folder next to this file.
   const localArt = (filename) => `Album%20artwork/${encodeURIComponent(filename)}`;
   const albums = [
-    { artist: "Unknown", album: "Colfax Abbey",      year: "2024", credits: "Photography", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg") },
-    { artist: "Unknown", album: "Dandelion",         year: "2024", credits: "Design", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg") },
-    { artist: "Unknown", album: "Emerald Down",      year: "2024", credits: "Illustration", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
-    { artist: "Unknown", album: "Windstorm",         year: "2024", credits: "Photography", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg") },
-    { artist: "Various Artists", album: "The Faithful", year: "2023", credits: "A Tribute to Marianne Faithfull", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg") },
-    { artist: "Unknown", album: "Spanglish",         year: "2024", credits: "Design", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
-    { artist: "Charli XCX", album: "Brat",           year: "2024", credits: "Directed by Chlorine", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg") },
-    { artist: "Various Artists", album: "Nine Songs by David Bowie", year: "2018", credits: "Cover Design", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg") },
-    { artist: "Iggy Pop", album: "Lust For Life",   year: "1977", credits: "Produced by David Bowie & Iggy Pop", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg") },
-    { artist: "Unknown", album: "Bobby's Return",    year: "2024", credits: "Photography", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
-    { artist: "Unknown", album: "Hoop Life",         year: "2024", credits: "Design", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
-    { artist: "Unknown", album: "Generic Flipper",   year: "2024", credits: "Photography", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
-    { artist: "Adekunle Gold", album: "Catch Me If You Can", year: "2018", credits: "Produced by Various", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg") },
-    { artist: "Darkoo", album: "There She Go",       year: "2022", credits: "Feat. Mayorkun", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg") },
+    { artist: "Unknown", album: "Colfax Abbey",      year: "2024", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg") },
+    { artist: "Unknown", album: "Dandelion",         year: "2024", credits: "Producer, engineer", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg") },
+    { artist: "Unknown", album: "Emerald Down",      year: "2024", credits: "Producer, engineer", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
+    { artist: "Unknown", album: "Windstorm",         year: "2024", credits: "Producer, engineer", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg") },
+    { artist: "Various Artists", album: "The Faithful", year: "2023", credits: "Producer, engineer", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg") },
+    { artist: "Unknown", album: "Spanglish",         year: "2024", credits: "Producer, engineer", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
+    { artist: "Charli XCX", album: "Brat",           year: "2024", credits: "Producer, engineer", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg"), spotifyId: "4cOdK2wGLETKBW3PvgPWqLv" },
+    { artist: "Various Artists", album: "Nine Songs by David Bowie", year: "2018", credits: "Producer, engineer", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg") },
+    { artist: "Iggy Pop", album: "Lust For Life",   year: "1977", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg"), spotifyId: "0DiWzAFj4lTXccNDR3b1P7" },
+    { artist: "Unknown", album: "Bobby's Return",    year: "2024", credits: "Producer, engineer", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
+    { artist: "Unknown", album: "Hoop Life",         year: "2024", credits: "Producer, engineer", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
+    { artist: "Unknown", album: "Generic Flipper",   year: "2024", credits: "Producer, engineer", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
+    { artist: "Adekunle Gold", album: "Catch Me If You Can", year: "2018", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg") },
+    { artist: "Darkoo", album: "There She Go",       year: "2022", credits: "Producer, engineer", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg") },
     { artist: "Mozart Estate", album: "Pop-Up! Ker-Ching!", year: "2020", credits: "Design & Illustration", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg") },
     { artist: "Unknown", album: "Neon Dreams",       year: "2024", credits: "Art Direction", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
     { artist: "Unknown", album: "Untitled 5",        year: "2024", credits: "Photography", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
@@ -225,11 +226,11 @@
     { artist: "Eliza and the Bear", album: "Untitled", year: "2024", credits: "Art Direction", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
     { artist: "Philip Rambow", album: "I'm an Artist", year: "2020", credits: "Guitar & Vocals", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg") },
     { artist: "Unknown", album: "Untitled 11",       year: "2024", credits: "Photography", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg") },
-    { artist: "Doja Cat", album: "Hot Pink",         year: "2019", credits: "Produced by Various", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg") },
+    { artist: "Doja Cat", album: "Hot Pink",         year: "2019", credits: "Produced by Various", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg"), spotifyId: "1fKmY8cQhQZYp7mQnFkuNj" },
     { artist: "Unknown", album: "Untitled 13",       year: "2024", credits: "Artwork", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
     { artist: "Unknown", album: "Untitled 14",       year: "2024", credits: "Photography", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
-    { artist: "Burna Boy", album: "African Giant",   year: "2019", credits: "Produced by Various", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg") },
-    { artist: "Robbie Williams", album: "Take the Crown", year: "2012", credits: "Produced by Various", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg") },
+    { artist: "Burna Boy", album: "African Giant",   year: "2019", credits: "Produced by Various", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg"), spotifyId: "4q3EQREHW4Leave2Z7anFs" },
+    { artist: "Robbie Williams", album: "Take the Crown", year: "2012", credits: "Produced by Various", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg"), spotifyId: "1CRFEu8FVYeqnTp3jnFkfT" },
     { artist: "Cat Power", album: "Sings Dylan",     year: "2015", credits: "1966 Royal Albert Hall", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg") },
     { artist: "Alistair Tildesley", album: "Contact", year: "2024", credits: "hello@alistairtildesley.com", color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
   ];
@@ -365,6 +366,14 @@
     // Populate modal lines with album metadata
     const lines = [album.artist, album.album, album.year, album.credits];
     modalLines.forEach((el, i) => { el.textContent = lines[i] || ""; });
+
+    // Load Spotify player if album has a spotifyId
+    const spotifyPlayer = document.getElementById("spotify-player");
+    if (album.spotifyId) {
+      spotifyPlayer.innerHTML = `<iframe src="https://open.spotify.com/embed/album/${album.spotifyId}" width="300" height="380" frameborder="0" allowtransparency="true" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+    } else {
+      spotifyPlayer.innerHTML = "";
+    }
 
     // Force a synchronous reflow so the browser commits the "positioned
     // over the tile" state before we switch to .open — otherwise it can
