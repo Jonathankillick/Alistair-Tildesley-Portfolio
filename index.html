@@ -7,6 +7,7 @@
 <style>
   :root {
     color-scheme: dark;
+    --nav-h: 2.9rem; /* keep in step with .site-nav's padding + type size */
   }
   * { box-sizing: border-box; }
   html, body {
@@ -126,7 +127,12 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 2rem;
+    /* Extra top padding clears the fixed nav, which sits above the panel so
+       you can switch straight between views. */
+    padding: calc(var(--nav-h) + 1.25rem) 2rem 2rem;
+    /* Every panel child inherits its ink from this, so one luminance check
+       recolours album lines, prose and list rows alike. */
+    color: var(--panel-ink, #fff);
     opacity: 0;
     visibility: hidden;
     /* Defaults to no-op (--ox/--oy/--osx/--osy are set from JS at the
@@ -150,6 +156,17 @@
   .modal-content {
     position: relative;
     max-width: 34em;
+    /* Selected Work can run longer than the panel, so the content scrolls
+       inside it. Safe because the canvas binds wheel on .hero, and the
+       panel is a sibling — scrolling here never pans the wall behind. */
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Reserve the scrollbar's width so it never sits on top of the year
+       column, and keep the gutter stable so content doesn't shift when a
+       short view (About) swaps to a long one (Selected Work). */
+    scrollbar-gutter: stable;
+    padding-right: .6rem;
   }
   .modal-content .modal-line {
     margin: 0;
@@ -201,6 +218,145 @@
     border: 0;
     border-radius: 12px;
   }
+
+  /* ---------- Persistent site nav ---------- */
+  /* Deliberately outside .hero so it never starts a canvas drag, and above
+     .modal so it stays usable while a panel is open. Its own backdrop keeps
+     it legible over both the artwork wall and any panel colour. */
+  .site-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .85rem clamp(.9rem, 2.5vw, 1.5rem);
+    background: rgba(10,10,10,.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .site-nav button {
+    border: none;
+    background: none;
+    padding: 0;
+    color: #fff;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .site-mark {
+    font-size: clamp(.7rem, 1.9vw, .82rem);
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .site-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(.4rem, 1.4vw, .7rem);
+  }
+  .nav-link {
+    font-size: clamp(.6rem, 1.6vw, .7rem);
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: .62;
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent !important;
+    transition: opacity .2s ease, border-color .2s ease;
+  }
+  .nav-link:hover { opacity: 1; }
+  .nav-link.is-active {
+    opacity: 1;
+    border-bottom-color: currentColor !important;
+  }
+  .nav-dot { opacity: .35; font-size: .7rem; }
+
+  /* Measured: wordmark + three links need 394px, which overflows a 375px
+     phone and clips "Contact". The canvas already shows the name on the
+     contact card, so the wordmark yields the row and the links take the
+     space — at a size that also gives them a 44px touch target. */
+  @media (max-width: 640px) {
+    :root { --nav-h: 3.5rem; }
+    .site-mark { display: none; }
+    .site-nav { justify-content: center; padding: 0 .6rem; }
+    .site-links { gap: .5rem; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: .72rem;
+      letter-spacing: .1em;
+      padding: 0 .2rem;
+    }
+    /* An underline would float ~15px below the text inside a 44px target,
+       so weight carries the active state on small screens instead. */
+    .nav-link.is-active {
+      font-weight: 700;
+      border-bottom-color: transparent !important;
+    }
+  }
+
+  /* ---------- Panel views ---------- */
+  /* One panel, four possible contents. Only the active view is displayed,
+     so the album layout and the prose layouts can differ freely while
+     sharing the same shell, grow animation and close behaviour. */
+  .panel-view { display: none; }
+  .panel-view.is-active { display: block; }
+  .panel-prose {
+    text-align: left;
+    max-width: 34em;
+    font-size: clamp(.95rem, 1.6vw, 1.05rem);
+    line-height: 1.6;
+  }
+  .panel-prose p { margin: 0 0 1em; }
+  .panel-title {
+    margin: 0 0 .9em;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-transform: uppercase;
+  }
+  .panel-email {
+    color: inherit;
+    font-weight: 700;
+    font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+    text-decoration: none;
+    border-bottom: 2px solid currentColor;
+  }
+
+  /* Selected Work list — labelled rows rather than the album panel's
+     centred type, since this is scanned rather than read. */
+  .work-list { margin-top: .4em; }
+  .work-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .35em 1.2em;
+    width: 100%;
+    text-align: left;
+    padding: .7em 0;
+    border: none;
+    border-top: 1px solid currentColor;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    opacity: .82;
+    transition: opacity .18s ease;
+  }
+  .work-row:last-child { border-bottom: 1px solid currentColor; }
+  .work-row:hover, .work-row:focus-visible { opacity: 1; }
+  .work-row .w-album { font-weight: 700; }
+  .work-row .w-year { font-variant-numeric: tabular-nums; opacity: .7; }
+  .work-row .w-artist {
+    grid-column: 1 / -1;
+    font-size: .78em;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    opacity: .7;
+  }
 </style>
 </head>
 <body>
@@ -209,15 +365,51 @@
     <div class="world" id="world"></div>
   </section>
 
+  <!-- Sits above the panel (z-index) so the nav stays reachable while a
+       panel is open and you can switch straight between them. -->
+  <nav class="site-nav" id="siteNav">
+    <button class="site-mark" id="navHome">Alistair Tildesley</button>
+    <div class="site-links">
+      <button class="nav-link" data-view="viewAbout">About</button>
+      <span class="nav-dot" aria-hidden="true">·</span>
+      <button class="nav-link" data-view="viewWork">Selected Work</button>
+      <span class="nav-dot" aria-hidden="true">·</span>
+      <button class="nav-link" data-view="viewContact">Contact</button>
+    </div>
+  </nav>
+
   <div class="modal" id="modal">
     <div class="modal-bg" id="modalBg"></div>
     <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
     <div class="modal-content">
-      <div class="modal-line">Artist</div>
-      <div class="modal-line">Album</div>
-      <div class="modal-line">Year</div>
-      <div class="modal-line">Credits</div>
-      <div class="modal-player" id="spotifyPlayer"></div>
+
+      <div class="panel-view" id="viewAlbum">
+        <div class="modal-line">Artist</div>
+        <div class="modal-line">Album</div>
+        <div class="modal-line">Year</div>
+        <div class="modal-line">Credits</div>
+        <div class="modal-player" id="spotifyPlayer"></div>
+      </div>
+
+      <div class="panel-view panel-prose" id="viewAbout">
+        <h2 class="panel-title">About</h2>
+        <p>[Placeholder — replace with Alistair's own copy. Background, the
+           studios he works out of, how he likes to work with artists.]</p>
+        <p>[Second paragraph — anything worth saying about approach or
+           credits that doesn't fit in the list.]</p>
+      </div>
+
+      <div class="panel-view panel-prose" id="viewWork">
+        <h2 class="panel-title">Selected Work</h2>
+        <div class="work-list" id="workList"></div>
+      </div>
+
+      <div class="panel-view panel-prose" id="viewContact">
+        <h2 class="panel-title">Contact</h2>
+        <p>For enquiries, mixing and production.</p>
+        <p><a class="panel-email" id="panelEmail" href="#">hello@alistairtildesley.com</a></p>
+      </div>
+
     </div>
   </div>
 
@@ -265,6 +457,10 @@
   const modalLines = document.querySelectorAll(".modal-line");
   const modalClose = document.getElementById("modalClose");
   const spotifyPlayer = document.getElementById("spotifyPlayer");
+  const panelViews = document.querySelectorAll(".panel-view");
+  const navLinks = document.querySelectorAll(".nav-link");
+  const navHome = document.getElementById("navHome");
+  const workList = document.getElementById("workList");
   let playerTimer = null;
   let playerController = null;
 
@@ -302,6 +498,7 @@
 
   const playIconSVG = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
   const CONTACT_MAILTO = "mailto:hello@alistairtildesley.com";
+  const BRAND_RED = "#ff2600"; // sampled from the Frame 1 contact card artwork
 
   // The hover indicator is normally a play button; for the one album
   // flagged `contact: true` it's a "Contact me" CTA instead. Called both on
@@ -367,8 +564,7 @@
   function applyModalTextColor(bgColor) {
     const { r, g, b } = parseRGB(bgColor);
     const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-    const textColor = luminance > 150 ? "#111" : "#fff";
-    modalLines.forEach((el) => { el.style.color = textColor; });
+    modal.style.setProperty("--panel-ink", luminance > 150 ? "#111" : "#fff");
   }
 
   // Points the modal's grow/shrink transform at a given element's current
@@ -441,14 +637,35 @@
     }, 420); // just past the modal's .4s grow
   }
 
-  function openModal(album, triggerEl) {
-    lastFocused = triggerEl;
-    modal.style.setProperty("--modal-color", album.color);
-    applyModalTextColor(album.color);
-    setModalOrigin(triggerEl.getBoundingClientRect());
+  function showView(id) {
+    panelViews.forEach((v) => v.classList.toggle("is-active", v.id === id));
+  }
+
+  function setNavActive(viewId) {
+    navLinks.forEach((l) => l.classList.toggle("is-active", l.dataset.view === viewId));
+  }
+
+  // The shared shell. Nothing in here knows what a tile is — setModalOrigin
+  // takes any rect, so a nav link grows the panel out of itself exactly the
+  // way a cover does.
+  function openPanel(originEl, color, viewId) {
+    lastFocused = originEl;
+    modal.style.setProperty("--modal-color", color);
+    applyModalTextColor(color);
+    setModalOrigin(originEl.getBoundingClientRect());
+    showView(viewId);
     document.addEventListener("keydown", onModalKeydown);
 
-    // Populate modal lines with album metadata
+    // Force a synchronous reflow so the browser commits the "positioned
+    // over the origin" state before we switch to .open — otherwise it can
+    // coalesce both style changes into one and just snap straight to the
+    // final state, skipping the grow animation entirely.
+    void modal.offsetWidth;
+    modal.classList.add("open");
+    modalClose.focus();
+  }
+
+  function openModal(album, triggerEl) {
     const lines = [album.artist, album.album, album.year, album.credits];
     modalLines.forEach((el, i) => { el.textContent = lines[i] || ""; });
 
@@ -457,14 +674,8 @@
     // Albums without a spotifyUri simply get no player (the div is
     // `:empty`, so it collapses).
     mountPlayer(album);
-
-    // Force a synchronous reflow so the browser commits the "positioned
-    // over the tile" state before we switch to .open — otherwise it can
-    // coalesce both style changes into one and just snap straight to the
-    // final state, skipping the grow animation entirely.
-    void modal.offsetWidth;
-    modal.classList.add("open");
-    modalClose.focus();
+    openPanel(triggerEl, album.color, "viewAlbum");
+    setNavActive(null);
 
     if (album.img) {
       extractPrimaryColor(album.img).then((extracted) => {
@@ -473,6 +684,15 @@
         applyModalTextColor(extracted);
       });
     }
+  }
+
+  // About / Selected Work / Contact. These have no artwork to sample, so
+  // they take the contact card's red — one accent doing consistent work
+  // rather than a second warm colour a few degrees off it.
+  function openSitePanel(viewId, linkEl) {
+    clearPlayer(); // switching away from an album stops its audio
+    openPanel(linkEl, BRAND_RED, viewId);
+    setNavActive(viewId);
   }
 
   function closeModal() {
@@ -489,8 +709,9 @@
       modal.style.setProperty("--osy", "0.85");
     }
     modal.classList.remove("open");
+    setNavActive(null);
     document.removeEventListener("keydown", onModalKeydown);
-    if (lastFocused) lastFocused.focus();
+    if (lastFocused && document.body.contains(lastFocused)) lastFocused.focus();
   }
 
   function onModalKeydown(e) {
@@ -499,6 +720,37 @@
 
   modalClose.addEventListener("click", closeModal);
   modalBg.addEventListener("click", closeModal);
+
+  // ---- Site nav ----
+  navLinks.forEach((link) => {
+    link.addEventListener("click", () => openSitePanel(link.dataset.view, link));
+  });
+  navHome.addEventListener("click", () => {
+    if (modal.classList.contains("open")) closeModal();
+  });
+  document.getElementById("panelEmail").href = CONTACT_MAILTO;
+
+  // Selected Work lists the releases whose metadata is confirmed, newest
+  // first. Rows reuse the album panel, so clicking one lands on exactly the
+  // view a cover would have opened.
+  (function buildWorkList() {
+    albums
+      .filter((a) => a.spotifyUri)
+      .sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0))
+      .forEach((a) => {
+        const row = document.createElement("button");
+        row.className = "work-row";
+        [["w-album", a.album], ["w-year", a.year], ["w-artist", a.artist]]
+          .forEach(([cls, text]) => {
+            const span = document.createElement("span");
+            span.className = cls;
+            span.textContent = text; // never innerHTML — titles are data
+            row.appendChild(span);
+          });
+        row.addEventListener("click", () => openModal(a, row));
+        workList.appendChild(row);
+      });
+  })();
 
   // ---- Deterministic content per cell, so panning away and back always
   // shows the same album at the same world coordinate. ----
