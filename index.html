@@ -7,7 +7,6 @@
 <style>
   :root {
     color-scheme: dark;
-    --tabs-h: 4.4rem; /* tab pill height plus its offset from the bottom */
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
   * { box-sizing: border-box; }
@@ -122,15 +121,13 @@
     inset: 20px;
     border-radius: 16px;
     overflow: hidden;
-    z-index: 100;
+    z-index: 300; /* above .site-tabs (200) and the scrim (290) */
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    /* Bottom padding clears the tab pill, which sits above the panel so it
-       stays usable while one is open. */
-    padding: 2rem 2rem calc(var(--tabs-h) + 1.25rem);
+    padding: 2rem;
     /* Every panel child inherits its ink from this, so one luminance check
        recolours album lines, prose and list rows alike. */
     color: var(--panel-ink, #fff);
@@ -143,6 +140,26 @@
     transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--osx, 1), var(--osy, 1));
     transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
   }
+  /* Blurs and dims everything behind the panel — the album wall and the tab
+     pill alike. Sits above the pill so that blurs too, and below the panel.
+     Most visible during the grow/shrink, when the panel is small. */
+  .modal-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+    background: rgba(10,10,10,.4);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .4s ease, visibility 0s linear .4s;
+  }
+  .modal-scrim.open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .4s ease;
+  }
+
   .modal.is-top { justify-content: flex-start; }
   .modal.open {
     opacity: 1;
@@ -382,8 +399,11 @@
   <div class="site-tabs" id="siteTabs">
     <button class="nav-link" data-view="viewAbout">About</button>
     <button class="nav-link" data-view="viewWork">Selected Work</button>
-    <button class="nav-link" data-view="viewContact">Contact</button>
+    <!-- Opens the visitor's mail client rather than a panel. -->
+    <button class="nav-link" data-mailto>Contact</button>
   </div>
+
+  <div class="modal-scrim" id="modalScrim"></div>
 
   <div class="modal" id="modal">
     <div class="modal-bg" id="modalBg"></div>
@@ -413,14 +433,6 @@
         <h2 class="panel-title">Selected Work</h2>
         <div class="panel-body">
           <div class="work-list" id="workList"></div>
-        </div>
-      </div>
-
-      <div class="panel-view panel-prose" id="viewContact">
-        <h2 class="panel-title">Contact</h2>
-        <div class="panel-body">
-          <p>For enquiries, mixing and production.</p>
-          <p><a class="panel-email" id="panelEmail" href="#">hello@alistairtildesley.com</a></p>
         </div>
       </div>
 
@@ -467,7 +479,7 @@
   const hero = document.getElementById("hero");
   const world = document.getElementById("world");
   const modal = document.getElementById("modal");
-  const modalBg = document.getElementById("modalBg");
+  const modalScrim = document.getElementById("modalScrim");
   const modalLines = document.querySelectorAll(".modal-line");
   const modalClose = document.getElementById("modalClose");
   const spotifyPlayer = document.getElementById("spotifyPlayer");
@@ -680,6 +692,7 @@
     // final state, skipping the grow animation entirely.
     void modal.offsetWidth;
     modal.classList.add("open");
+    modalScrim.classList.add("open");
     modalClose.focus();
   }
 
@@ -727,6 +740,7 @@
       modal.style.setProperty("--osy", "0.85");
     }
     modal.classList.remove("open");
+    modalScrim.classList.remove("open");
     setNavActive(null);
     document.removeEventListener("keydown", onModalKeydown);
     if (lastFocused && document.body.contains(lastFocused)) lastFocused.focus();
@@ -737,13 +751,21 @@
   }
 
   modalClose.addEventListener("click", closeModal);
-  modalBg.addEventListener("click", closeModal);
+  // Click-away closes via the scrim (outside the panel) rather than via
+  // modalBg. The prose panels leave a lot of empty card below the content,
+  // and closing on a click there felt like the panel vanishing at random.
+  modalScrim.addEventListener("click", closeModal);
 
   // ---- Site nav ----
   navLinks.forEach((link) => {
-    link.addEventListener("click", () => openSitePanel(link.dataset.view, link));
+    link.addEventListener("click", () => {
+      if (link.hasAttribute("data-mailto")) {
+        window.location.href = CONTACT_MAILTO;
+        return;
+      }
+      openSitePanel(link.dataset.view, link);
+    });
   });
-  document.getElementById("panelEmail").href = CONTACT_MAILTO;
 
   // Selected Work lists the releases whose metadata is confirmed, newest
   // first. Rows reuse the album panel, so clicking one lands on exactly the
