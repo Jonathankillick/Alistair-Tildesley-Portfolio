@@ -7,6 +7,13 @@
 <style>
   :root {
     color-scheme: dark;
+    /* The tab pill's geometry, shared with the panel so its bottom edge can
+       stop a fixed gap above the pill instead of running underneath it. */
+    --tab-inset: clamp(.85rem, 2.5vw, 1.5rem); /* pill's offset from bottom */
+    --tab-pad: .3rem;                          /* pill's inner padding */
+    --tab-btn-h: 40px;                         /* tab button height */
+    --tab-h: calc(var(--tab-btn-h) + var(--tab-pad) * 2);
+    --panel-inset: 20px; /* panel's gap from the viewport, and from the pill */
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
   * { box-sizing: border-box; }
@@ -118,7 +125,10 @@
   /* ---------- Full-page project popup ---------- */
   .modal {
     position: fixed;
-    inset: 20px;
+    /* top | horizontal | bottom — the bottom edge clears the pill by
+       --panel-inset rather than running under it. */
+    inset: var(--panel-inset) var(--panel-inset)
+           calc(var(--tab-inset) + var(--tab-h) + var(--panel-inset));
     border-radius: 16px;
     overflow: hidden;
     z-index: 300; /* above .site-tabs (200) and the scrim (290) */
@@ -140,9 +150,8 @@
     transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--osx, 1), var(--osy, 1));
     transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
   }
-  /* Blurs and dims everything behind the panel — the album wall and the tab
-     pill alike. Sits above the pill so that blurs too, and below the panel.
-     Most visible during the grow/shrink, when the panel is small. */
+  /* Blurs and dims the album wall behind the panel. Sits below both the
+     panel and the tab pill, so those two stay sharp. */
   .modal-scrim {
     position: fixed;
     inset: 0;
@@ -249,13 +258,15 @@
   .site-tabs {
     position: fixed;
     left: 50%;
-    bottom: clamp(.85rem, 2.5vw, 1.5rem);
+    bottom: var(--tab-inset);
     transform: translateX(-50%);
-    z-index: 200;
+    /* Above the scrim (290) so the pill stays sharp while the wall behind
+       blurs, and below the panel (300) — they no longer overlap anyway. */
+    z-index: 295;
     display: flex;
     align-items: center;
     gap: .2rem;
-    padding: .3rem;
+    padding: var(--tab-pad);
     border-radius: 999px;
     background: rgba(255,255,255,.94);
     backdrop-filter: blur(16px);
@@ -271,7 +282,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: var(--tab-btn-h);
     padding: 0 clamp(.75rem, 2vw, 1.15rem);
     border-radius: 999px;
     font-size: clamp(.74rem, 1.5vw, .83rem);
@@ -287,8 +298,10 @@
   }
 
   @media (max-width: 640px) {
-    .site-tabs { gap: .1rem; padding: .25rem; }
-    .nav-link { min-height: 44px; padding: 0 .7rem; } /* full touch target */
+    /* Overriding the shared vars keeps the panel's bottom edge in step. */
+    :root { --tab-pad: .25rem; --tab-btn-h: 44px; } /* full touch target */
+    .site-tabs { gap: .1rem; }
+    .nav-link { padding: 0 .7rem; }
   }
 
   /* ---------- Panel views ---------- */
@@ -598,12 +611,17 @@
   // screen position, so it visibly expands out of (or shrinks back into)
   // that exact spot instead of just fading in from the center.
   function setModalOrigin(rect) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const modalW = vw - 40; // matches the `inset: 20px` resting size
-    const modalH = vh - 40;
-    const tx = (rect.left + rect.width / 2) - vw / 2;
-    const ty = (rect.top + rect.height / 2) - vh / 2;
+    // Measured rather than derived from the insets: the panel's bottom edge
+    // stops above the tab pill, so it is neither viewport-sized nor centred
+    // in the viewport. offsetWidth/Height are layout values and so are
+    // unaffected by the scale transform already sitting on the element.
+    const cs = getComputedStyle(modal);
+    const modalW = modal.offsetWidth;
+    const modalH = modal.offsetHeight;
+    const centreX = parseFloat(cs.left) + modalW / 2;
+    const centreY = parseFloat(cs.top) + modalH / 2;
+    const tx = (rect.left + rect.width / 2) - centreX;
+    const ty = (rect.top + rect.height / 2) - centreY;
     modal.style.setProperty("--ox", `${tx}px`);
     modal.style.setProperty("--oy", `${ty}px`);
     modal.style.setProperty("--osx", rect.width / modalW);
