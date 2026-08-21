@@ -157,25 +157,6 @@
     transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--osx, 1), var(--osy, 1));
     transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
   }
-  /* Blurs and dims the album wall behind the panel. Sits below both the
-     panel and the tab pill, so those two stay sharp. */
-  .modal-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 290;
-    background: rgba(10,10,10,.4);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity .4s ease, visibility 0s linear .4s;
-  }
-  .modal-scrim.open {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity .4s ease;
-  }
-
   .modal.is-top { justify-content: flex-start; }
   .modal.open {
     opacity: 1;
@@ -430,8 +411,6 @@
     <button class="nav-link" data-mailto>Contact</button>
   </div>
 
-  <div class="modal-scrim" id="modalScrim"></div>
-
   <div class="modal" id="modal">
     <div class="modal-bg" id="modalBg"></div>
     <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
@@ -506,7 +485,6 @@
   const hero = document.getElementById("hero");
   const world = document.getElementById("world");
   const modal = document.getElementById("modal");
-  const modalScrim = document.getElementById("modalScrim");
   const modalLines = document.querySelectorAll(".modal-line");
   const modalClose = document.getElementById("modalClose");
   const spotifyPlayer = document.getElementById("spotifyPlayer");
@@ -726,7 +704,6 @@
     // final state, skipping the grow animation entirely.
     void modal.offsetWidth;
     modal.classList.add("open");
-    modalScrim.classList.add("open");
     modalClose.focus();
   }
 
@@ -774,7 +751,6 @@
       modal.style.setProperty("--osy", "0.85");
     }
     modal.classList.remove("open");
-    modalScrim.classList.remove("open");
     setNavActive(null);
     document.removeEventListener("keydown", onModalKeydown);
     if (lastFocused && document.body.contains(lastFocused)) lastFocused.focus();
@@ -784,11 +760,10 @@
     if (e.key === "Escape") closeModal();
   }
 
+  // No click-away close: with nothing overlaying the wall, a click outside
+  // the panel belongs to the canvas — it pans, or opens whichever cover was
+  // clicked. Closing is the X or Escape.
   modalClose.addEventListener("click", closeModal);
-  // Click-away closes via the scrim (outside the panel) rather than via
-  // modalBg. The prose panels leave a lot of empty card below the content,
-  // and closing on a click there felt like the panel vanishing at random.
-  modalScrim.addEventListener("click", closeModal);
 
   // ---- Site nav ----
   navLinks.forEach((link) => {
