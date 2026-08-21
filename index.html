@@ -10,7 +10,7 @@
     /* The tab pill's geometry, shared with the panel so its bottom edge can
        stop a fixed gap above the pill instead of running underneath it. */
     --tab-inset: clamp(.85rem, 2.5vw, 1.5rem); /* pill's offset from bottom */
-    --tab-pad: .3rem;                          /* pill's inner padding */
+    --tab-pad: 5px;                            /* pill's inner padding */
     --tab-btn-h: 40px;                         /* tab button height */
     --tab-h: calc(var(--tab-btn-h) + var(--tab-pad) * 2);
     --panel-inset: 20px; /* panel's gap from the viewport, and from the pill */
@@ -275,7 +275,7 @@
     align-items: center;
     gap: .2rem;
     padding: var(--tab-pad);
-    border-radius: 999px;
+    border-radius: 5px;
     background: rgba(255,255,255,.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -292,7 +292,7 @@
     justify-content: center;
     min-height: var(--tab-btn-h);
     padding: 0 clamp(.75rem, 2vw, 1.15rem);
-    border-radius: 999px;
+    border-radius: 5px;
     font-size: clamp(.74rem, 1.5vw, .83rem);
     font-weight: 600;
     color: #111;
@@ -307,7 +307,7 @@
 
   @media (max-width: 640px) {
     /* Overriding the shared vars keeps the panel's bottom edge in step. */
-    :root { --tab-pad: .25rem; --tab-btn-h: 44px; } /* full touch target */
+    :root { --tab-btn-h: 44px; } /* full touch target */
     .site-tabs { gap: .1rem; }
     .nav-link { padding: 0 .7rem; }
   }
