@@ -7,7 +7,6 @@
 <style>
   :root {
     color-scheme: dark;
-    --nav-h: 2.9rem;  /* keep in step with .site-nav's padding + type size */
     --tabs-h: 4.4rem; /* tab pill height plus its offset from the bottom */
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
@@ -129,10 +128,9 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    /* Padding clears the two fixed chrome elements, both of which sit above
-       the panel so they stay usable while it's open: the wordmark bar at the
-       top and the tab pill at the bottom. */
-    padding: calc(var(--nav-h) + 1.25rem) 2rem calc(var(--tabs-h) + 1.25rem);
+    /* Bottom padding clears the tab pill, which sits above the panel so it
+       stays usable while one is open. */
+    padding: 2rem 2rem calc(var(--tabs-h) + 1.25rem);
     /* Every panel child inherits its ink from this, so one luminance check
        recolours album lines, prose and list rows alike. */
     color: var(--panel-ink, #fff);
@@ -227,39 +225,10 @@
   }
 
   /* ---------- Persistent site nav ---------- */
-  /* Deliberately outside .hero so it never starts a canvas drag, and above
-     .modal so it stays usable while a panel is open. Its own backdrop keeps
-     it legible over both the artwork wall and any panel colour. */
-  .site-nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 200;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: .85rem clamp(.9rem, 2.5vw, 1.5rem);
-    background: rgba(10,10,10,.55);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-  .site-nav button {
-    border: none;
-    background: none;
-    padding: 0;
-    color: #fff;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  .site-mark {
-    font-size: clamp(.7rem, 1.9vw, .82rem);
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
   /* Floating segmented control, bottom-centre: reachable by thumb on a
-     phone, and clear of the panel's close button in the top corner. */
+     phone, and clear of the panel's close button in the top corner.
+     Outside .hero so it never starts a canvas drag, and above .modal so it
+     stays usable while a panel is open. */
   .site-tabs {
     position: fixed;
     left: 50%;
@@ -409,14 +378,7 @@
 
   <!-- Sits above the panel (z-index) so the nav stays reachable while a
        panel is open and you can switch straight between them. -->
-  <nav class="site-nav" id="siteNav">
-    <button class="site-mark" id="navHome">Alistair Tildesley</button>
-  </nav>
-
-  <!-- Floating segmented control, per the agreed design. Its own fixed
-       element rather than a child of .site-nav — that bar sets
-       backdrop-filter, which would make it the containing block for any
-       fixed descendant and pin these to the top instead of the bottom. -->
+  <!-- Floating segmented control, per the agreed design. -->
   <div class="site-tabs" id="siteTabs">
     <button class="nav-link" data-view="viewAbout">About</button>
     <button class="nav-link" data-view="viewWork">Selected Work</button>
@@ -511,7 +473,6 @@
   const spotifyPlayer = document.getElementById("spotifyPlayer");
   const panelViews = document.querySelectorAll(".panel-view");
   const navLinks = document.querySelectorAll(".nav-link");
-  const navHome = document.getElementById("navHome");
   const workList = document.getElementById("workList");
   let playerTimer = null;
   let playerController = null;
@@ -781,9 +742,6 @@
   // ---- Site nav ----
   navLinks.forEach((link) => {
     link.addEventListener("click", () => openSitePanel(link.dataset.view, link));
-  });
-  navHome.addEventListener("click", () => {
-    if (modal.classList.contains("open")) closeModal();
   });
   document.getElementById("panelEmail").href = CONTACT_MAILTO;
 
