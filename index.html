@@ -125,11 +125,18 @@
   /* ---------- Full-page project popup ---------- */
   .modal {
     position: fixed;
-    /* top | horizontal | bottom — the bottom edge clears the pill by
-       --panel-inset rather than running under it. */
-    inset: var(--panel-inset) var(--panel-inset)
-           calc(var(--tab-inset) + var(--tab-h) + var(--panel-inset));
-    border-radius: 16px;
+    top: var(--panel-inset);
+    /* Bottom edge clears the pill by --panel-inset rather than running
+       under it. */
+    bottom: calc(var(--tab-inset) + var(--tab-h) + var(--panel-inset));
+    /* A phone-sized card rather than a full-bleed sheet. Centred with auto
+       margins against left/right 0, which leaves `transform` free for the
+       grow animation. */
+    left: 0;
+    right: 0;
+    width: min(400px, calc(100vw - var(--panel-inset) * 2));
+    margin-inline: auto;
+    border-radius: 5px;
     overflow: hidden;
     z-index: 300; /* above .site-tabs (200) and the scrim (290) */
     display: flex;
@@ -184,7 +191,8 @@
   .modal-content {
     position: relative;
     width: 100%;
-    max-width: min(1080px, 100%);
+    max-width: 100%;
+    container-type: inline-size; /* lets panel views respond to panel width */
     /* Selected Work can run longer than the panel, so the content scrolls
        inside it. Safe because the canvas binds wheel on .hero, and the
        panel is a sibling — scrolling here never pans the wall behind. */
@@ -202,7 +210,7 @@
     font-weight: 700;
     text-transform: uppercase;
     line-height: 1.5;
-    font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    font-size: 18px;
   }
   .modal-close {
     position: absolute;
@@ -315,18 +323,19 @@
   #viewAlbum { max-width: 34em; margin: 0 auto; }
 
   .panel-view.panel-prose.is-active { display: grid; }
+  /* Single column by default — the panel is phone-width, so the editorial
+     columns only come back if it is ever made wider (see the container
+     query below). */
   .panel-prose {
-    grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
-    gap: clamp(1.1rem, 3vw, 3rem);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
     align-items: start;
     text-align: left;
     width: 100%;
     font-size: clamp(.95rem, 1.6vw, 1.05rem);
     line-height: 1.6;
   }
-  .panel-about {
-    grid-template-columns: clamp(150px, 19vw, 300px) minmax(0, 8em) minmax(0, 1fr);
-  }
+  .panel-media { max-width: 200px; }
   .panel-body p { margin: 0 0 1em; }
   .panel-body p:last-child { margin-bottom: 0; }
   .panel-title {
@@ -352,13 +361,18 @@
     font-size: clamp(.75rem, 1.5vw, .95rem);
   }
 
-  /* Must come after .panel-about above: same specificity, so source order
-     decides. The columns need more room than a tablet has, and below this
-     the portrait, heading and copy stack in reading order. */
-  @media (max-width: 860px) {
-    .panel-prose, .panel-about { grid-template-columns: minmax(0, 1fr); }
-    .panel-prose { gap: 1.1rem; }
-    .panel-media { max-width: 200px; }
+  /* Keyed to the panel's own width, not the viewport's: the panel is a
+     narrow card even on a wide desktop, so a viewport media query would
+     wrongly give it three columns and squeeze the copy to nothing. */
+  @container (min-width: 620px) {
+    .panel-prose {
+      grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
+      gap: clamp(1.1rem, 3vw, 3rem);
+    }
+    .panel-about {
+      grid-template-columns: clamp(150px, 19vw, 300px) minmax(0, 8em) minmax(0, 1fr);
+    }
+    .panel-media { max-width: none; }
   }
   .panel-email {
     color: inherit;
@@ -615,11 +629,13 @@
     // stops above the tab pill, so it is neither viewport-sized nor centred
     // in the viewport. offsetWidth/Height are layout values and so are
     // unaffected by the scale transform already sitting on the element.
-    const cs = getComputedStyle(modal);
     const modalW = modal.offsetWidth;
     const modalH = modal.offsetHeight;
-    const centreX = parseFloat(cs.left) + modalW / 2;
-    const centreY = parseFloat(cs.top) + modalH / 2;
+    // Horizontally the panel is centred by `margin-inline: auto`, so its
+    // centre is the viewport's — the `left` inset is 0 and says nothing
+    // about where it actually sits.
+    const centreX = window.innerWidth / 2;
+    const centreY = parseFloat(getComputedStyle(modal).top) + modalH / 2;
     const tx = (rect.left + rect.width / 2) - centreX;
     const ty = (rect.top + rect.height / 2) - centreY;
     modal.style.setProperty("--ox", `${tx}px`);
