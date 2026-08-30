@@ -164,19 +164,16 @@
     color: var(--panel-ink, #fff);
     opacity: 0;
     visibility: hidden;
-    /* Defaults to no-op (--ox/--oy/--osx/--osy are set from JS at the
-       moment a tile is clicked, to that tile's exact position/size, so the
-       popup visibly grows out of the cover you clicked rather than just
-       fading in from the center — and shrinks back into it on close). */
-    transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--osx, 1), var(--osy, 1));
-    transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
+    /* Fades in where it sits. It previously grew out of whatever was
+       clicked, which meant it flew in from a different place every time —
+       a tile anywhere on the wall, a nav button, a list row. */
+    transition: opacity .28s ease, visibility 0s linear .28s;
   }
   .modal.is-top { justify-content: flex-start; }
   .modal.open {
     opacity: 1;
     visibility: visible;
-    transform: translate(0, 0) scale(1, 1);
-    transition: opacity .4s ease, transform .4s cubic-bezier(.2, .8, .2, 1);
+    transition: opacity .28s ease;
   }
   .modal-bg {
     position: absolute;
@@ -671,29 +668,6 @@
     modal.style.setProperty("--panel-ink", luminance > 150 ? "#111" : "#fff");
   }
 
-  // Points the modal's grow/shrink transform at a given element's current
-  // screen position, so it visibly expands out of (or shrinks back into)
-  // that exact spot instead of just fading in from the center.
-  function setModalOrigin(rect) {
-    // Measured rather than derived from the insets: the panel's bottom edge
-    // stops above the tab pill, so it is neither viewport-sized nor centred
-    // in the viewport. offsetWidth/Height are layout values and so are
-    // unaffected by the scale transform already sitting on the element.
-    const modalW = modal.offsetWidth;
-    const modalH = modal.offsetHeight;
-    // Horizontally the panel is centred by `margin-inline: auto`, so its
-    // centre is the viewport's — the `left` inset is 0 and says nothing
-    // about where it actually sits.
-    const centreX = window.innerWidth / 2;
-    const centreY = parseFloat(getComputedStyle(modal).top) + modalH / 2;
-    const tx = (rect.left + rect.width / 2) - centreX;
-    const ty = (rect.top + rect.height / 2) - centreY;
-    modal.style.setProperty("--ox", `${tx}px`);
-    modal.style.setProperty("--oy", `${ty}px`);
-    modal.style.setProperty("--osx", rect.width / modalW);
-    modal.style.setProperty("--osy", rect.height / modalH);
-  }
-
   // Removing the iframe is what actually stops playback — leaving it
   // mounted would keep audio running behind a closed modal.
   function clearPlayer() {
@@ -752,21 +726,18 @@
     panelViews.forEach((v) => v.classList.toggle("is-active", v.id === id));
   }
 
-  // The shared shell. Nothing in here knows what a tile is — setModalOrigin
-  // takes any rect, so a nav link grows the panel out of itself exactly the
-  // way a cover does.
+  // The shared shell. `originEl` is kept only so focus can return to
+  // whatever opened the panel; it no longer affects the animation.
   function openPanel(originEl, color, viewId) {
     lastFocused = originEl;
     modal.style.setProperty("--modal-color", color);
     applyModalTextColor(color);
-    setModalOrigin(originEl.getBoundingClientRect());
     showView(viewId);
     document.addEventListener("keydown", onModalKeydown);
 
-    // Force a synchronous reflow so the browser commits the "positioned
-    // over the origin" state before we switch to .open — otherwise it can
-    // coalesce both style changes into one and just snap straight to the
-    // final state, skipping the grow animation entirely.
+    // Force a synchronous reflow so the browser commits the hidden state
+    // before .open lands — otherwise it can coalesce both into one change
+    // and snap straight to opaque, skipping the fade.
     void modal.offsetWidth;
     modal.classList.add("open");
     modalScrim.classList.add("open");
@@ -814,17 +785,6 @@
 
   function closeModal() {
     clearPlayer();
-    // Shrink back into the tile it opened from — but that tile may have
-    // been recycled by now if the canvas got panned while the modal was
-    // open, so fall back to a plain shrink-to-center in that case.
-    if (lastFocused && document.body.contains(lastFocused)) {
-      setModalOrigin(lastFocused.getBoundingClientRect());
-    } else {
-      modal.style.setProperty("--ox", "0px");
-      modal.style.setProperty("--oy", "0px");
-      modal.style.setProperty("--osx", "0.85");
-      modal.style.setProperty("--osy", "0.85");
-    }
     modal.classList.remove("open");
     modalScrim.classList.remove("open");
     modalClose.classList.remove("is-open");
