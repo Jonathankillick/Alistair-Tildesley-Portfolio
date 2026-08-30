@@ -9,10 +9,8 @@
     color-scheme: dark;
     /* The tab pill's geometry, shared with the panel so its bottom edge can
        stop a fixed gap above the pill instead of running underneath it. */
-    --tab-inset: clamp(.85rem, 2.5vw, 1.5rem); /* pill's offset from bottom */
-    --tab-pad: 5px;                            /* pill's inner padding */
-    --tab-btn-h: 40px;                         /* tab button height */
-    --tab-h: calc(var(--tab-btn-h) + var(--tab-pad) * 2);
+    --tab-inset: clamp(.85rem, 2.5vw, 1.5rem); /* chrome's offset from bottom */
+    --tab-h: 40px;                             /* chrome button height */
     --panel-inset: 20px; /* panel's gap from the viewport, and from the pill */
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
@@ -141,10 +139,10 @@
     z-index: 300; /* above .site-tabs (200) and the scrim (290) */
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 2rem;
+    align-items: stretch;
+    justify-content: flex-start; /* content reads top-down, like a page */
+    text-align: left;
+    padding: 1.6rem;
     /* Every panel child inherits its ink from this, so one luminance check
        recolours album lines, prose and list rows alike. */
     color: var(--panel-ink, #fff);
@@ -184,7 +182,9 @@
        column, and keep the gutter stable so content doesn't shift when a
        short view (About) swaps to a long one (Selected Work). */
     scrollbar-gutter: stable;
-    padding-right: .6rem;
+    padding-right: 1rem;
+    /* Clears the close button, which floats over the panel's top-right. */
+    padding-top: 1.6rem;
   }
   .modal-content .modal-line {
     margin: 0;
@@ -195,10 +195,10 @@
   }
   .modal-close {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    width: 44px;
-    height: 44px;
+    top: .9rem;
+    right: .9rem;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: none;
     /* Neutral grey reads against both the light site panels and the dark
@@ -239,159 +239,143 @@
     border-radius: 12px;
   }
 
-  /* ---------- Persistent site nav ---------- */
-  /* Floating segmented control, bottom-centre: reachable by thumb on a
-     phone, and clear of the panel's close button in the top corner.
-     Outside .hero so it never starts a canvas drag, and above .modal so it
-     stays usable while a panel is open. */
-  .site-tabs {
+  /* ---------- Fixed chrome ---------- */
+  /* Three standalone buttons rather than one bar: name top-left, contact
+     top-right, Selected work bottom-centre matching the panel's width. */
+  .chrome {
     position: fixed;
-    left: 50%;
-    bottom: var(--tab-inset);
-    transform: translateX(-50%);
-    /* Above the scrim (290) so the pill stays sharp while the wall behind
-       blurs, and below the panel (300) — they no longer overlap anyway. */
-    z-index: 295;
-    display: flex;
-    align-items: center;
-    gap: .2rem;
-    padding: var(--tab-pad);
-    border-radius: 5px;
-    background: rgba(255,255,255,.94);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 10px 34px rgba(0,0,0,.3);
-    max-width: calc(100vw - 1.4rem);
-  }
-  .nav-link {
+    z-index: 295; /* above the wall, below the panel (300) */
     border: none;
-    background: none;
     font-family: inherit;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--tab-btn-h);
-    padding: 0 clamp(.75rem, 2vw, 1.15rem);
-    border-radius: 5px;
-    font-size: clamp(.74rem, 1.5vw, .83rem);
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: #111;
+    background: #fff;
+    border-radius: 5px;
+    min-height: var(--tab-h);
+    padding: 0 14px;
+    cursor: pointer;
     white-space: nowrap;
-    transition: background .18s ease, color .18s ease;
+    box-shadow: 0 6px 22px rgba(0,0,0,.22);
+    transition: background .18s ease;
   }
-  .nav-link:hover { background: rgba(0,0,0,.07); }
-  .nav-link.is-active {
-    background: var(--brand-red);
-    color: #fff;
+  .chrome:hover { background: #f0f0f0; }
+  .chrome-name    { top: var(--panel-inset); left: var(--panel-inset); }
+  .chrome-contact { top: var(--panel-inset); right: var(--panel-inset); }
+  /* Same width as the panel it sits under, so the two read as one stack. */
+  .chrome-work {
+    bottom: var(--tab-inset);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - var(--panel-inset) * 2));
   }
 
   @media (max-width: 640px) {
-    /* Overriding the shared vars keeps the panel's bottom edge in step. */
-    :root { --tab-btn-h: 44px; } /* full touch target */
-    .site-tabs { gap: .1rem; }
-    .nav-link { padding: 0 .7rem; }
+    :root { --tab-h: 44px; } /* full touch target; panel bottom follows */
+    .chrome { font-size: 13px; padding: 0 11px; }
+    /* On a phone the panel is nearly full width, so it would cover the two
+       top buttons. Start it below them, mirroring the bottom clearance. */
+    .modal { top: calc(var(--panel-inset) * 2 + var(--tab-h)); }
   }
 
   /* ---------- Panel views ---------- */
-  /* One panel, four possible contents. Only the active view is displayed,
-     so the album layout and the prose layouts can differ freely while
-     sharing the same shell, grow animation and close behaviour. */
+  /* One panel, three contents: a release detail, the Selected Work list,
+     and About. Only the active view renders. */
   .panel-view { display: none; }
   .panel-view.is-active { display: block; }
-  /* The album view keeps its centred column; the site panels run wide on
-     an editorial grid — media / heading / body — per the agreed design. */
-  #viewAlbum { max-width: 34em; margin: 0 auto; }
 
-  .panel-view.panel-prose.is-active { display: grid; }
-  /* Single column by default — the panel is phone-width, so the editorial
-     columns only come back if it is ever made wider (see the container
-     query below). */
-  .panel-prose {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.1rem;
-    align-items: start;
-    text-align: left;
+  /* Label/value pairs, e.g. "Artist: Sigrid" */
+  .field { line-height: 1.55; font-size: 15px; }
+  .field .k { opacity: .65; }
+  .field .v { font-weight: 700; }
+
+  /* Short form (not a selected work): artwork leads at full width.
+     Long form (.is-selected): artwork shrinks to a thumbnail beside the
+     fields to make room for the story. */
+  .detail-head { display: grid; gap: 1rem; align-items: start; }
+  .detail-thumb {
+    background-size: cover;
+    background-position: center;
+    background-color: #d9d9d9;
+    border-radius: 3px;
+  }
+  #viewDetail:not(.is-selected) .detail-thumb {
+    order: -1;          /* artwork above the fields */
     width: 100%;
-    font-size: clamp(.95rem, 1.6vw, 1.05rem);
+    aspect-ratio: 1;
+  }
+  #viewDetail.is-selected .detail-head { grid-template-columns: 1fr 46px; }
+  #viewDetail.is-selected .detail-thumb { width: 46px; height: 46px; }
+
+  .detail-story {
+    margin: 1.1rem 0 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(0,0,0,.18);
+    font-size: 15px;
     line-height: 1.6;
   }
-  .panel-media { max-width: 200px; }
-  .panel-body p { margin: 0 0 1em; }
-  .panel-body p:last-child { margin-bottom: 0; }
-  .panel-title {
-    margin: 0;
-    font-size: clamp(1.35rem, 2.6vw, 1.9rem);
-    font-weight: 700;
-    letter-spacing: -.02em;
-    line-height: 1.15;
+  .detail-story:empty { display: none; }
+
+  .detail-back {
+    display: block;
+    width: 100%;
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+    border: none;
+    border-top: 1px solid rgba(0,0,0,.18);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    opacity: .75;
+    transition: opacity .18s ease;
   }
-  /* Placeholder until a real portrait is supplied — deliberately labelled
-     rather than a silent empty box. Swap for an <img> when one exists. */
+  .detail-back:hover { opacity: 1; }
+
+  /* Selected Work list — a row per release, thumbnail on the right. */
+  .work-row {
+    display: grid;
+    grid-template-columns: 1fr 46px;
+    gap: 1rem;
+    align-items: center;
+    width: 100%;
+    padding: .85rem 0;
+    border: none;
+    border-bottom: 1px solid rgba(0,0,0,.14);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: opacity .18s ease;
+  }
+  .work-row:hover, .work-row:focus-visible { opacity: .62; }
+  .row-thumb {
+    width: 46px;
+    height: 46px;
+    background-size: cover;
+    background-position: center;
+    background-color: #d9d9d9;
+    border-radius: 3px;
+  }
+
+  /* About */
+  .panel-title { margin: 1rem 0 .6rem; font-size: 18px; font-weight: 700; }
+  .panel-body { font-size: 15px; line-height: 1.6; }
+  .panel-body p { margin: 0 0 1em; }
   .panel-media {
     aspect-ratio: 1;
+    width: 100%;
     background: var(--brand-red);
     border-radius: 3px;
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    padding: 1rem;
     color: #fff;
     font-weight: 700;
-    font-size: clamp(.75rem, 1.5vw, .95rem);
-  }
-
-  /* Keyed to the panel's own width, not the viewport's: the panel is a
-     narrow card even on a wide desktop, so a viewport media query would
-     wrongly give it three columns and squeeze the copy to nothing. */
-  @container (min-width: 620px) {
-    .panel-prose {
-      grid-template-columns: minmax(0, 9em) minmax(0, 1fr);
-      gap: clamp(1.1rem, 3vw, 3rem);
-    }
-    .panel-about {
-      grid-template-columns: clamp(150px, 19vw, 300px) minmax(0, 8em) minmax(0, 1fr);
-    }
-    .panel-media { max-width: none; }
-  }
-  .panel-email {
-    color: inherit;
-    font-weight: 700;
-    font-size: clamp(1.1rem, 2.6vw, 1.5rem);
-    text-decoration: none;
-    border-bottom: 2px solid currentColor;
-  }
-
-  /* Selected Work list — labelled rows rather than the album panel's
-     centred type, since this is scanned rather than read. */
-  .work-list { margin-top: .4em; }
-  .work-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: .35em 1.2em;
-    width: 100%;
-    text-align: left;
-    padding: .7em 0;
-    border: none;
-    border-top: 1px solid currentColor;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-    opacity: .82;
-    transition: opacity .18s ease;
-  }
-  .work-row:last-child { border-bottom: 1px solid currentColor; }
-  .work-row:hover, .work-row:focus-visible { opacity: 1; }
-  .work-row .w-album { font-weight: 700; }
-  .work-row .w-year { font-variant-numeric: tabular-nums; opacity: .7; }
-  .work-row .w-artist {
-    grid-column: 1 / -1;
-    font-size: .78em;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    opacity: .7;
+    font-size: 14px;
   }
 </style>
 </head>
@@ -401,27 +385,33 @@
     <div class="world" id="world"></div>
   </section>
 
-  <!-- Sits above the panel (z-index) so the nav stays reachable while a
-       panel is open and you can switch straight between them. -->
-  <!-- Floating segmented control, per the agreed design. -->
-  <div class="site-tabs" id="siteTabs">
-    <button class="nav-link" data-view="viewAbout">About</button>
-    <button class="nav-link" data-view="viewWork">Selected Work</button>
-    <!-- Opens the visitor's mail client rather than a panel. -->
-    <button class="nav-link" data-mailto>Contact</button>
-  </div>
+  <!-- Fixed chrome. Sits above the panel so it stays reachable, and outside
+       .hero so it never starts a canvas drag. -->
+  <button class="chrome chrome-name" id="btnAbout">Alistair Tildesley <span aria-hidden="true">+</span></button>
+  <button class="chrome chrome-contact" id="btnContact">Contact</button>
+  <button class="chrome chrome-work" id="btnWork">Selected work</button>
 
   <div class="modal" id="modal">
     <div class="modal-bg" id="modalBg"></div>
     <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
     <div class="modal-content">
 
-      <div class="panel-view" id="viewAlbum">
-        <div class="modal-line">Artist</div>
-        <div class="modal-line">Album</div>
-        <div class="modal-line">Year</div>
-        <div class="modal-line">Credits</div>
+      <!-- One detail view for every release. `.is-selected` switches it
+           between the short form (big artwork, fields) and the long form
+           (small thumbnail, fields, story) — decided by the album, not by
+           the route in. -->
+      <div class="panel-view" id="viewDetail">
+        <div class="detail-head">
+          <div class="detail-fields" id="detailFields"></div>
+          <div class="detail-thumb" id="detailThumb"></div>
+        </div>
+        <p class="detail-story" id="detailStory"></p>
         <div class="modal-player" id="spotifyPlayer"></div>
+        <button class="detail-back" id="detailBack">Back to selected work</button>
+      </div>
+
+      <div class="panel-view" id="viewList">
+        <div class="work-list" id="workList"></div>
       </div>
 
       <div class="panel-view panel-prose panel-about" id="viewAbout">
@@ -430,15 +420,6 @@
         <div class="panel-body">
           <p>[Placeholder — replace with Alistair's own copy. Background, the
              studios he works out of, how he likes to work with artists.]</p>
-          <p>[Second paragraph — anything worth saying about approach or
-             credits that doesn't fit in the list.]</p>
-        </div>
-      </div>
-
-      <div class="panel-view panel-prose" id="viewWork">
-        <h2 class="panel-title">Selected Work</h2>
-        <div class="panel-body">
-          <div class="work-list" id="workList"></div>
         </div>
       </div>
 
@@ -450,46 +431,49 @@
   // Real cover art, served from the "Album artwork" folder next to this file.
   const localArt = (filename) => `Album%20artwork/${encodeURIComponent(filename)}`;
   const albums = [
-    { artist: "Ambre", album: "i do this sh*t in my sleep",      year: "2024", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg"), spotifyUri: "spotify:album:06kHmvUISYEHu18shAV9kN" },
-    { artist: "The 1975", album: "I like it when you sleep...",         year: "2016", credits: "Producer, engineer", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg"), spotifyUri: "spotify:album:1JFmNyVPdBF1ECvv4fhpW4" },
-    { artist: "TBC", album: "TBC",      year: "TBC", credits: "Producer, engineer", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
-    { artist: "Sabrina Carpenter", album: "Short n' Sweet",         year: "2024", credits: "Producer, engineer", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg"), spotifyUri: "spotify:album:3iPSVi54hsacKKl1xIR2eH" },
-    { artist: "Various Artists", album: "The Faithful", year: "2023", credits: "Producer, engineer", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg"), spotifyUri: "spotify:album:7a1KfYelYuE7b9n3YeJCYv" },
-    { artist: "TBC", album: "TBC",         year: "TBC", credits: "Producer, engineer", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
-    { artist: "Charli XCX", album: "Brat",           year: "2024", credits: "Producer, engineer", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg"), spotifyUri: "spotify:album:2lIZef4lzdvZkiiCzvPKj7" },
-    { artist: "David Bowie", album: "Metrobolist", year: "2020", credits: "Producer, engineer", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg"), spotifyUri: "spotify:album:2F90unPwyFwCT7khOMGT2o" },
-    { artist: "Iggy Pop", album: "Lust For Life",   year: "1977", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg"), spotifyUri: "spotify:album:2jnV6ytZOmt71iEC5xHEYz" },
-    { artist: "TBC", album: "TBC",    year: "TBC", credits: "Producer, engineer", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
-    { artist: "TBC", album: "TBC",         year: "TBC", credits: "Producer, engineer", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
-    { artist: "TBC", album: "TBC",   year: "TBC", credits: "Producer, engineer", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
-    { artist: "Adekunle Gold", album: "Catch Me If You Can", year: "2022", credits: "Producer, engineer", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg"), spotifyUri: "spotify:album:3b5r0ZryUlByiw2byA2IKn" },
-    { artist: "Darkoo", album: "There She Go (Jack Sparrow)",       year: "2022", credits: "Producer, engineer", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg"), spotifyUri: "spotify:track:7Hjnh8OnRAmkBwcyAWl3Lr" },
-    { artist: "Mozart Estate", album: "Pop-Up! Ker-Ching!", year: "2023", credits: "Design & Illustration", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg"), spotifyUri: "spotify:album:4frfyI5d6cr2ZamPRMEFof" },
-    { artist: "TBC", album: "TBC",       year: "TBC", credits: "Art Direction", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
-    { artist: "Sigrid", album: "TBC",        year: "TBC", credits: "Photography", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
-    { artist: "TBC", album: "TBC",        year: "TBC", credits: "Photography", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02_2.jpg") },
-    { artist: "TBC", album: "TBC",        year: "TBC", credits: "Group Portrait", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_20.jpg") },
-    { artist: "Blue Lab Beats", album: "TBC",      year: "TBC", credits: "Music & Design", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_21.jpg") },
-    { artist: "Eliza and the Bear", album: "TBC", year: "TBC", credits: "Art Direction", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
-    { artist: "Philip Rambow", album: "I'm an Artist", year: "2025", credits: "Guitar & Vocals", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg"), spotifyUri: "spotify:album:6dLygk5huKXrmP5cEnj80M" },
-    { artist: "Olivia Rodrigo", album: "SOUR",       year: "2021", credits: "Photography", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg"), spotifyUri: "spotify:album:6s84u2TUpR3wdUv4NgKA2j" },
-    { artist: "Doja Cat", album: "Hot Pink",         year: "2019", credits: "Produced by Various", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg"), spotifyUri: "spotify:album:1MmVkhiwTH0BkNOU3nw5d3" },
-    { artist: "TBC", album: "TBC",       year: "TBC", credits: "Artwork", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
-    { artist: "TBC", album: "TBC",       year: "TBC", credits: "Photography", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
-    { artist: "Burna Boy", album: "African Giant",   year: "2019", credits: "Produced by Various", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg"), spotifyUri: "spotify:album:79lrrUvUyIuOD12b5taQVP" },
-    { artist: "Robbie Williams", album: "Take the Crown", year: "2012", credits: "Produced by Various", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg"), spotifyUri: "spotify:album:3C1gojwCN2Qm93IWcFMdkN" },
-    { artist: "Cat Power", album: "Cat Power Sings Dylan",     year: "2023", credits: "1966 Royal Albert Hall", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg"), spotifyUri: "spotify:album:4OnjUMJXgFC6lG8JHOrwuu" },
-    { artist: "Alistair Tildesley", album: "Contact", year: "2024", credits: "hello@alistairtildesley.com", color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
+    { artist: "Ambre", album: "i do this sh*t in my sleep",      year: "2024", role: "Producer, engineer", workedWith: "TBC", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02 (1).jpg"), spotifyUri: "spotify:album:06kHmvUISYEHu18shAV9kN", selected: true },
+    { artist: "The 1975", album: "I like it when you sleep...",         year: "2016", role: "Producer, engineer", workedWith: "TBC", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02 (2).jpg"), spotifyUri: "spotify:album:1JFmNyVPdBF1ECvv4fhpW4", selected: true },
+    { artist: "TBC", album: "TBC",      year: "TBC", role: "Producer, engineer", workedWith: "TBC", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02 (3).jpg") },
+    { artist: "Sabrina Carpenter", album: "Short n' Sweet",         year: "2024", role: "Producer, engineer", workedWith: "TBC", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02 (4).jpg"), spotifyUri: "spotify:album:3iPSVi54hsacKKl1xIR2eH", selected: true },
+    { artist: "Various Artists", album: "The Faithful", year: "2023", role: "Producer, engineer", workedWith: "TBC", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02 copy.jpg"), spotifyUri: "spotify:album:7a1KfYelYuE7b9n3YeJCYv", selected: true },
+    { artist: "TBC", album: "TBC",         year: "TBC", role: "Producer, engineer", workedWith: "TBC", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02.jpg") },
+    { artist: "Charli XCX", album: "Brat",           year: "2024", role: "Producer, engineer", workedWith: "TBC", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_1.jpg"), spotifyUri: "spotify:album:2lIZef4lzdvZkiiCzvPKj7", selected: true },
+    { artist: "David Bowie", album: "Metrobolist", year: "2020", role: "Producer, engineer", workedWith: "TBC", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_10.jpg"), spotifyUri: "spotify:album:2F90unPwyFwCT7khOMGT2o", selected: true },
+    { artist: "Iggy Pop", album: "Lust For Life",   year: "1977", role: "Producer, engineer", workedWith: "TBC", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_11.jpg"), spotifyUri: "spotify:album:2jnV6ytZOmt71iEC5xHEYz", selected: true },
+    { artist: "TBC", album: "TBC",    year: "TBC", role: "Producer, engineer", workedWith: "TBC", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_12.jpg") },
+    { artist: "TBC", album: "TBC",         year: "TBC", role: "Producer, engineer", workedWith: "TBC", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_13.jpg") },
+    { artist: "TBC", album: "TBC",   year: "TBC", role: "Producer, engineer", workedWith: "TBC", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_14.jpg") },
+    { artist: "Adekunle Gold", album: "Catch Me If You Can", year: "2022", role: "Producer, engineer", workedWith: "TBC", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_15.jpg"), spotifyUri: "spotify:album:3b5r0ZryUlByiw2byA2IKn", selected: true },
+    { artist: "Darkoo", album: "There She Go (Jack Sparrow)",       year: "2022", role: "Producer, engineer", workedWith: "TBC", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_16.jpg"), spotifyUri: "spotify:track:7Hjnh8OnRAmkBwcyAWl3Lr", selected: true },
+    { artist: "Mozart Estate", album: "Pop-Up! Ker-Ching!", year: "2023", role: "Design & Illustration", workedWith: "TBC", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_17.jpg"), spotifyUri: "spotify:album:4frfyI5d6cr2ZamPRMEFof", selected: true },
+    { artist: "TBC", album: "TBC",       year: "TBC", role: "Art Direction", workedWith: "TBC", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_18.jpg") },
+    { artist: "Sigrid", album: "TBC",        year: "TBC", role: "Photography", workedWith: "TBC", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_19.jpg") },
+    { artist: "TBC", album: "TBC",        year: "TBC", role: "Photography", workedWith: "TBC", color: "#d35400", img: localArt("PHOTO-2026-07-22-22-35-02_2.jpg") },
+    { artist: "TBC", album: "TBC",        year: "TBC", role: "Group Portrait", workedWith: "TBC", color: "#7f8c8d", img: localArt("PHOTO-2026-07-22-22-35-02_20.jpg") },
+    { artist: "Blue Lab Beats", album: "TBC",      year: "TBC", role: "Music & Design", workedWith: "TBC", color: "#27ae60", img: localArt("PHOTO-2026-07-22-22-35-02_21.jpg") },
+    { artist: "Eliza and the Bear", album: "TBC", year: "TBC", role: "Art Direction", workedWith: "TBC", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_22.jpg") },
+    { artist: "Philip Rambow", album: "I'm an Artist", year: "2025", role: "Guitar & Vocals", workedWith: "TBC", color: "#2c3e50", img: localArt("PHOTO-2026-07-22-22-35-02_23.jpg"), spotifyUri: "spotify:album:6dLygk5huKXrmP5cEnj80M", selected: true },
+    { artist: "Olivia Rodrigo", album: "SOUR",       year: "2021", role: "Photography", workedWith: "TBC", color: "#e67e22", img: localArt("PHOTO-2026-07-22-22-35-02_3.jpg"), spotifyUri: "spotify:album:6s84u2TUpR3wdUv4NgKA2j", selected: true },
+    { artist: "Doja Cat", album: "Hot Pink",         year: "2019", role: "Produced by Various", workedWith: "TBC", color: "#f39c12", img: localArt("PHOTO-2026-07-22-22-35-02_4.jpg"), spotifyUri: "spotify:album:1MmVkhiwTH0BkNOU3nw5d3", selected: true },
+    { artist: "TBC", album: "TBC",       year: "TBC", role: "Artwork", workedWith: "TBC", color: "#c0392b", img: localArt("PHOTO-2026-07-22-22-35-02_5.jpg") },
+    { artist: "TBC", album: "TBC",       year: "TBC", role: "Photography", workedWith: "TBC", color: "#f1c40f", img: localArt("PHOTO-2026-07-22-22-35-02_6.jpg") },
+    { artist: "Burna Boy", album: "African Giant",   year: "2019", role: "Produced by Various", workedWith: "TBC", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg"), spotifyUri: "spotify:album:79lrrUvUyIuOD12b5taQVP", selected: true },
+    { artist: "Robbie Williams", album: "Take the Crown", year: "2012", role: "Produced by Various", workedWith: "TBC", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg"), spotifyUri: "spotify:album:3C1gojwCN2Qm93IWcFMdkN", selected: true },
+    { artist: "Cat Power", album: "Cat Power Sings Dylan",     year: "2023", role: "1966 Royal Albert Hall", workedWith: "TBC", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg"), spotifyUri: "spotify:album:4OnjUMJXgFC6lG8JHOrwuu", selected: true },
+    { artist: "Alistair Tildesley", album: "Contact", year: "2024", role: "hello@alistairtildesley.com", workedWith: "TBC", color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
   ];
 
   const hero = document.getElementById("hero");
   const world = document.getElementById("world");
   const modal = document.getElementById("modal");
-  const modalLines = document.querySelectorAll(".modal-line");
+  const viewDetail = document.getElementById("viewDetail");
+  const detailFields = document.getElementById("detailFields");
+  const detailThumb = document.getElementById("detailThumb");
+  const detailStory = document.getElementById("detailStory");
   const modalClose = document.getElementById("modalClose");
   const spotifyPlayer = document.getElementById("spotifyPlayer");
   const panelViews = document.querySelectorAll(".panel-view");
-  const navLinks = document.querySelectorAll(".nav-link");
+
   const workList = document.getElementById("workList");
   let playerTimer = null;
   let playerController = null;
@@ -530,7 +514,7 @@
   const CONTACT_MAILTO = "mailto:hello@alistairtildesley.com";
   // Site panels are the light card from the agreed design; the sampled brand
   // red lives in --brand-red and is used for accents (the portrait slot).
-  const PANEL_BG = "#eeeeee";
+  const PANEL_BG = "#ffffff";
 
   // The hover indicator is normally a play button; for the one album
   // flagged `contact: true` it's a "Contact me" CTA instead. Called both on
@@ -678,13 +662,6 @@
 
   function showView(id) {
     panelViews.forEach((v) => v.classList.toggle("is-active", v.id === id));
-    // Site panels read top-down like a page; the album panel, which is only
-    // four short lines and a player, stays optically centred.
-    modal.classList.toggle("is-top", id !== "viewAlbum");
-  }
-
-  function setNavActive(viewId) {
-    navLinks.forEach((l) => l.classList.toggle("is-active", l.dataset.view === viewId));
   }
 
   // The shared shell. Nothing in here knows what a tile is — setModalOrigin
@@ -707,34 +684,42 @@
     modalClose.focus();
   }
 
-  function openModal(album, triggerEl) {
-    const lines = [album.artist, album.album, album.year, album.credits];
-    modalLines.forEach((el, i) => { el.textContent = lines[i] || ""; });
+  const STORY_PLACEHOLDER =
+    "[Long-form copy for this release \u2014 replace with Alistair's own words.]";
 
-    // The Spotify embed is mounted *after* the grow animation rather than
-    // alongside the text: an iframe booting mid-transition stutters it.
-    // Albums without a spotifyUri simply get no player (the div is
-    // `:empty`, so it collapses).
-    mountPlayer(album);
-    openPanel(triggerEl, album.color, "viewAlbum");
-    setNavActive(null);
-
-    if (album.img) {
-      extractPrimaryColor(album.img).then((extracted) => {
-        if (!extracted || !modal.classList.contains("open")) return;
-        modal.style.setProperty("--modal-color", extracted);
-        applyModalTextColor(extracted);
+  // Same view for every release; `.is-selected` decides whether it renders
+  // the short form (big artwork, fields) or the long form (thumbnail,
+  // fields, story). Driven by the album, not by how it was opened.
+  function renderDetail(album) {
+    detailFields.replaceChildren();
+    [["Artist", album.artist], ["Album", album.album], ["Year", album.year],
+     ["Role", album.role], ["Worked with", album.workedWith]]
+      .forEach(([label, value]) => {
+        const row = document.createElement("div");
+        row.className = "field";
+        const k = document.createElement("span");
+        k.className = "k"; k.textContent = label + ": ";
+        const v = document.createElement("span");
+        v.className = "v"; v.textContent = value || "TBC"; // never innerHTML
+        row.append(k, v);
+        detailFields.appendChild(row);
       });
-    }
+    detailThumb.style.backgroundImage = album.img ? `url('${album.img}')` : "none";
+    viewDetail.classList.toggle("is-selected", !!album.selected);
+    detailStory.textContent = album.selected ? (album.story || STORY_PLACEHOLDER) : "";
   }
 
-  // About / Selected Work / Contact all share the light card so they read as
-  // one section, distinct from the album panels that take their colour from
-  // the artwork.
-  function openSitePanel(viewId, linkEl) {
-    clearPlayer(); // switching away from an album stops its audio
-    openPanel(linkEl, PANEL_BG, viewId);
-    setNavActive(viewId);
+  function openModal(album, triggerEl) {
+    renderDetail(album);
+    mountPlayer(album);
+    openPanel(triggerEl, PANEL_BG, "viewDetail");
+  }
+
+  // The Selected Work list and About. Same white card as a release detail,
+  // so the panel reads as one surface whatever it is showing.
+  function openSitePanel(viewId, originEl) {
+    clearPlayer(); // leaving a release stops its audio
+    openPanel(originEl, PANEL_BG, viewId);
   }
 
   function closeModal() {
@@ -751,7 +736,6 @@
       modal.style.setProperty("--osy", "0.85");
     }
     modal.classList.remove("open");
-    setNavActive(null);
     document.removeEventListener("keydown", onModalKeydown);
     if (lastFocused && document.body.contains(lastFocused)) lastFocused.focus();
   }
@@ -765,34 +749,46 @@
   // clicked. Closing is the X or Escape.
   modalClose.addEventListener("click", closeModal);
 
-  // ---- Site nav ----
-  navLinks.forEach((link) => {
-    link.addEventListener("click", () => {
-      if (link.hasAttribute("data-mailto")) {
-        window.location.href = CONTACT_MAILTO;
-        return;
-      }
-      openSitePanel(link.dataset.view, link);
-    });
-  });
+  // ---- Fixed chrome ----
+  const btnWork = document.getElementById("btnWork");
+  btnWork.addEventListener("click", () => openSitePanel("viewList", btnWork));
 
-  // Selected Work lists the releases whose metadata is confirmed, newest
-  // first. Rows reuse the album panel, so clicking one lands on exactly the
-  // view a cover would have opened.
+  const btnAbout = document.getElementById("btnAbout");
+  btnAbout.addEventListener("click", () => openSitePanel("viewAbout", btnAbout));
+
+  document.getElementById("btnContact")
+    .addEventListener("click", () => { window.location.href = CONTACT_MAILTO; });
+
+  // One consistent label on every detail panel, so it behaves the same
+  // whether you arrived from the list or straight off the wall — from the
+  // wall it doubles as a way into the list.
+  document.getElementById("detailBack")
+    .addEventListener("click", () => openSitePanel("viewList", btnWork));
+
+  // The Selected Work list. Provisional set: the releases with confirmed
+  // metadata stand in until Alistair picks the real ones.
   (function buildWorkList() {
     albums
-      .filter((a) => a.spotifyUri)
+      .filter((a) => a.selected)
       .sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0))
       .forEach((a) => {
         const row = document.createElement("button");
         row.className = "work-row";
-        [["w-album", a.album], ["w-year", a.year], ["w-artist", a.artist]]
-          .forEach(([cls, text]) => {
-            const span = document.createElement("span");
-            span.className = cls;
-            span.textContent = text; // never innerHTML — titles are data
-            row.appendChild(span);
-          });
+        const text = document.createElement("div");
+        [["Artist", a.artist], ["Album", a.album]].forEach(([label, value]) => {
+          const line = document.createElement("div");
+          line.className = "field";
+          const k = document.createElement("span");
+          k.className = "k"; k.textContent = label + ": ";
+          const v = document.createElement("span");
+          v.className = "v"; v.textContent = value; // never innerHTML
+          line.append(k, v);
+          text.appendChild(line);
+        });
+        const thumb = document.createElement("div");
+        thumb.className = "row-thumb";
+        if (a.img) thumb.style.backgroundImage = `url('${a.img}')`;
+        row.append(text, thumb);
         row.addEventListener("click", () => openModal(a, row));
         workList.appendChild(row);
       });
