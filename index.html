@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <title>Album Wall Hero — Prototype</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Web Awesome kit. The loader auto-registers any <wa-*> element used on the
+     page, so <wa-scroller> needs no separate import. Used for the panel's
+     scroller: hides the scrollbar and fades the edges to signal more content. -->
+<link rel="stylesheet" href="https://ka-p.webawesome.com/kit/b9bfcf2dca544e85/webawesome@3.12.0/styles/webawesome.css">
+<script type="module" src="https://ka-p.webawesome.com/kit/b9bfcf2dca544e85/webawesome@3.12.0/webawesome.loader.js"></script>
 <style>
   :root {
     color-scheme: dark;
@@ -173,19 +179,20 @@
     width: 100%;
     max-width: 100%;
     container-type: inline-size; /* lets panel views respond to panel width */
-    /* Selected Work can run longer than the panel, so the content scrolls
-       inside it. Safe because the canvas binds wheel on .hero, and the
-       panel is a sibling — scrolling here never pans the wall behind. */
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* Reserve the scrollbar's width so it never sits on top of the year
-       column, and keep the gutter stable so content doesn't shift when a
-       short view (About) swaps to a long one (Selected Work). */
-    scrollbar-gutter: stable;
-    padding-right: 1rem;
+    /* Scrolling belongs to the <wa-scroller> inside, which hides the bar and
+       fades the edges. This just gives it a bounded box to scroll within —
+       flex + min-height:0 so it takes the panel's leftover height exactly. */
+    flex: 1 1 auto;
+    min-height: 0;
     /* Clears the close button, which floats over the panel's top-right. */
     padding-top: 1.6rem;
+  }
+  /* The scroller fills the content box; the canvas binds wheel on .hero and
+     the panel is a sibling, so scrolling here never pans the wall behind. */
+  #panelScroller {
+    display: block;
+    height: 100%;
+    overscroll-behavior: contain;
   }
   .modal-content .modal-line {
     margin: 0;
@@ -396,6 +403,7 @@
     <div class="modal-bg" id="modalBg"></div>
     <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
     <div class="modal-content">
+     <wa-scroller orientation="vertical" without-scrollbar id="panelScroller">
 
       <!-- One detail view for every release. `.is-selected` switches it
            between the short form (big artwork, fields) and the long form
@@ -424,6 +432,7 @@
         </div>
       </div>
 
+     </wa-scroller>
     </div>
   </div>
 
