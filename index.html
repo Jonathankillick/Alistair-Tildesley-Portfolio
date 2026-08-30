@@ -124,7 +124,7 @@
     transform: scale(1);
   }
   .open-icon svg { width: 16px; height: 16px; fill: #111; margin-left: 2px; }
-  .open-icon.is-contact {
+  .open-icon.is-wide {
     width: auto;
     max-width: calc(100% - 48px);
     height: 38px;
@@ -547,7 +547,7 @@
     { artist: "Burna Boy", album: "African Giant",   year: "2019", role: "Produced by Various", workedWith: "TBC", color: "#16a085", img: localArt("PHOTO-2026-07-22-22-35-02_7.jpg"), spotifyUri: "spotify:album:79lrrUvUyIuOD12b5taQVP" },
     { artist: "Robbie Williams", album: "Take the Crown", year: "2012", role: "Produced by Various", workedWith: "TBC", color: "#2980b9", img: localArt("PHOTO-2026-07-22-22-35-02_8.jpg"), spotifyUri: "spotify:album:3C1gojwCN2Qm93IWcFMdkN" },
     { artist: "Cat Power", album: "Cat Power Sings Dylan",     year: "2023", role: "1966 Royal Albert Hall", workedWith: "TBC", color: "#8e44ad", img: localArt("PHOTO-2026-07-22-22-35-02_9.jpg"), spotifyUri: "spotify:album:4OnjUMJXgFC6lG8JHOrwuu", selected: true },
-    { artist: "Alistair Tildesley", album: "Contact", year: "2024", role: "hello@alistairtildesley.com", workedWith: "TBC", color: "#d35400", img: localArt("Frame 1.jpg"), contact: true },
+    { artist: "Alistair Tildesley", album: "Contact", year: "2024", role: "hello@alistairtildesley.com", workedWith: "TBC", color: "#d35400", img: localArt("Frame 1.jpg"), isAbout: true },
   ];
 
   const hero = document.getElementById("hero");
@@ -609,9 +609,9 @@
   // tile creation and after every flip, since which album a tile is
   // showing changes over time.
   function renderIndicator(openIcon, album) {
-    if (album.contact) {
-      openIcon.className = "open-icon is-contact";
-      openIcon.textContent = "Contact me";
+    if (album.isAbout) {
+      openIcon.className = "open-icon is-wide";
+      openIcon.textContent = "About";
     } else {
       openIcon.className = "open-icon";
       openIcon.innerHTML = playIconSVG;
@@ -872,7 +872,7 @@
   // never-before-seen cell far from anything cached can't recurse forever
   // in an infinite grid (there's no natural "edge" to bottom out at).
   const albumCache = new Map();
-  const contactAlbum = albums.find((a) => a.contact);
+  const aboutAlbum = albums.find((a) => a.isAbout);
   function albumForCell(col, row, depth) {
     depth = depth || 0;
     const key = `${col},${row}`;
@@ -882,9 +882,9 @@
     // World origin is reserved for the contact card, and the view is
     // centered on it at load (see initial panX/panY below), so it's the
     // first thing visible on any device.
-    if (col === 0 && row === 0 && contactAlbum) {
-      albumCache.set(key, contactAlbum);
-      return contactAlbum;
+    if (col === 0 && row === 0 && aboutAlbum) {
+      albumCache.set(key, aboutAlbum);
+      return aboutAlbum;
     }
 
     let idx = hashCell(col, row) % albums.length;
@@ -899,8 +899,8 @@
       // its own left/top neighbors (the only ones that don't naturally
       // check *against* it) need an explicit nudge here instead.
       const avoidContact =
-        contactAlbum && ((col === -1 && row === 0) || (col === 0 && row === -1))
-          ? contactAlbum
+        aboutAlbum && ((col === -1 && row === 0) || (col === 0 && row === -1))
+          ? aboutAlbum
           : null;
       while (albums[idx] === leftAlbum || albums[idx] === topAlbum || albums[idx] === avoidContact) {
         idx = (idx + 1) % albums.length;
@@ -932,8 +932,8 @@
     button.appendChild(openIcon);
     button.addEventListener("click", () => {
       if (justDragged) return;
-      if (current.contact) {
-        window.location.href = CONTACT_MAILTO;
+      if (current.isAbout) {
+        openSitePanel("viewAbout", button);
       } else {
         openModal(current, button);
       }
