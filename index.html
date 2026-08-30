@@ -22,6 +22,8 @@
     --tab-h: 40px;                             /* chrome button height */
     --panel-inset: 20px; /* panel's gap from the viewport edge */
     --chrome-gap: 5px;   /* panel's gap from the chrome buttons */
+    /* Shared so the close button can be positioned against the panel's edge */
+    --panel-w: min(400px, calc(100vw - var(--panel-inset) * 2));
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
   * { box-sizing: border-box; }
@@ -142,7 +144,7 @@
        grow animation. */
     left: 0;
     right: 0;
-    width: min(400px, calc(100vw - var(--panel-inset) * 2));
+    width: var(--panel-w);
     margin-inline: auto;
     border-radius: 5px;
     overflow: hidden;
@@ -187,8 +189,6 @@
        flex + min-height:0 so it takes the panel's leftover height exactly. */
     flex: 1 1 auto;
     min-height: 0;
-    /* Clears the close button, which floats over the panel's top-right. */
-    padding-top: 1.6rem;
   }
   /* The scroller fills the content box; the canvas binds wheel on .hero and
      the panel is a sibling, so scrolling here never pans the wall behind. */
@@ -200,7 +200,12 @@
   /* The component sizes its inner scroll box to its content, so it overflowed
      the host and got clipped instead of scrolling. Pinning it to the host's
      height is what actually makes it scroll. */
-  #panelScroller::part(content) { height: 100%; }
+  #panelScroller::part(content) {
+    height: 100%;
+    /* Reserve the scrollbar's track so it never sits over the row thumbnails */
+    scrollbar-gutter: stable;
+    padding-right: .5rem;
+  }
   .modal-content .modal-line {
     margin: 0;
     font-weight: 700;
@@ -208,28 +213,25 @@
     line-height: 1.5;
     font-size: 18px;
   }
-  .modal-close {
-    position: absolute;
-    top: .9rem;
-    right: .9rem;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: none;
-    /* Neutral grey reads against both the light site panels and the dark
-       artwork colours; the glyph follows whatever ink the panel picked. */
-    background: rgba(128,128,128,.22);
-    color: inherit;
-    font-size: 1.3rem;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background .2s ease;
+  /* Blurs the wall behind an open panel. pointer-events:none keeps the
+     canvas draggable through it, and it sits below the chrome (295) and the
+     panel (300) so both stay sharp. */
+  .modal-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+    pointer-events: none;
+    background: rgba(10,10,10,.22);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .4s ease, visibility 0s linear .4s;
   }
-  .modal-close:hover {
-    background: rgba(128,128,128,.38);
+  .modal-scrim.open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .4s ease;
   }
 
   /* Compact Spotify embed — kept small and slightly knocked back so the
@@ -283,6 +285,40 @@
     left: 50%;
     transform: translateX(-50%);
     width: min(400px, calc(100vw - var(--panel-inset) * 2));
+  }
+
+  /* Close button: a chrome button sitting just off the panel's right edge,
+     aligned to its top. Hidden until a panel opens. */
+  .chrome.chrome-close {
+    z-index: 310; /* above the panel, so it shows when it overlaps on mobile */
+    display: none;
+    top: var(--panel-inset);
+    left: calc(50% + var(--panel-w) / 2 + var(--chrome-gap));
+    width: var(--tab-h);
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .chrome.chrome-close.is-open { display: block; }
+
+  /* Below roughly 490px the panel is too wide to leave room beside it, so
+     the close button moves into its top-right corner and the content gets
+     padding to clear it. */
+  @media (max-width: 500px) {
+    .chrome.chrome-close {
+    z-index: 310; /* above the panel, so it shows when it overlaps on mobile */
+      left: auto;
+      right: calc(var(--panel-inset) + 8px);
+      top: calc(var(--panel-inset) + var(--tab-h) + var(--chrome-gap) + 8px);
+      width: 32px;
+      min-height: 32px;
+      font-size: 16px;
+      /* Sits on the white panel here, so white-on-white would vanish. */
+      background: rgba(0,0,0,.08);
+      box-shadow: none;
+    }
+    .chrome.chrome-close:hover { background: rgba(0,0,0,.16); }
+    .modal-content { padding-top: 2.2rem; }
   }
 
   @media (max-width: 640px) {
@@ -406,11 +442,17 @@
   <button class="chrome chrome-contact" id="btnContact">Contact</button>
   <button class="chrome chrome-work" id="btnWork">Selected work</button>
 
+  <!-- Purely visual: pointer-events none, so the wall behind stays draggable
+       even while it is blurred. -->
+  <div class="modal-scrim" id="modalScrim"></div>
+
+  <!-- Sits beside the panel rather than on it, aligned to its top edge. -->
+  <button class="chrome chrome-close" id="modalClose" aria-label="Close">&times;</button>
+
   <div class="modal" id="modal">
     <div class="modal-bg" id="modalBg"></div>
-    <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
     <div class="modal-content">
-     <wa-scroller orientation="vertical" without-scrollbar id="panelScroller">
+     <wa-scroller orientation="vertical" id="panelScroller">
 
       <!-- One detail view for every release. `.is-selected` switches it
            between the short form (big artwork, fields) and the long form
@@ -483,6 +525,7 @@
   const hero = document.getElementById("hero");
   const world = document.getElementById("world");
   const modal = document.getElementById("modal");
+  const modalScrim = document.getElementById("modalScrim");
   const viewDetail = document.getElementById("viewDetail");
   const detailFields = document.getElementById("detailFields");
   const detailThumb = document.getElementById("detailThumb");
@@ -698,6 +741,8 @@
     // final state, skipping the grow animation entirely.
     void modal.offsetWidth;
     modal.classList.add("open");
+    modalScrim.classList.add("open");
+    modalClose.classList.add("is-open");
     modalClose.focus();
   }
 
@@ -753,6 +798,8 @@
       modal.style.setProperty("--osy", "0.85");
     }
     modal.classList.remove("open");
+    modalScrim.classList.remove("open");
+    modalClose.classList.remove("is-open");
     document.removeEventListener("keydown", onModalKeydown);
     if (lastFocused && document.body.contains(lastFocused)) lastFocused.focus();
   }
