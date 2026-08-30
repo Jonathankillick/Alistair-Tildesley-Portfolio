@@ -24,6 +24,10 @@
     --chrome-gap: 5px;   /* panel's gap from the chrome buttons */
     /* Shared so the close button can be positioned against the panel's edge */
     --panel-w: min(400px, calc(100vw - var(--panel-inset) * 2));
+    /* Panel starts below the top chrome at every width. Otherwise, at middling
+       widths, the panel runs under the name button and the close button
+       collides with Contact. */
+    --panel-top: calc(var(--panel-inset) + var(--tab-h) + var(--chrome-gap));
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
   * { box-sizing: border-box; }
@@ -135,7 +139,7 @@
   /* ---------- Full-page project popup ---------- */
   .modal {
     position: fixed;
-    top: var(--panel-inset);
+    top: var(--panel-top);
     /* Bottom edge sits just above the Selected work button rather than
        running under it. */
     bottom: calc(var(--tab-inset) + var(--tab-h) + var(--chrome-gap));
@@ -292,7 +296,7 @@
   .chrome.chrome-close {
     z-index: 310; /* above the panel, so it shows when it overlaps on mobile */
     display: none;
-    top: var(--panel-inset);
+    top: var(--panel-top);
     left: calc(50% + var(--panel-w) / 2 + var(--chrome-gap));
     width: var(--tab-h);
     padding: 0;
@@ -309,7 +313,7 @@
     z-index: 310; /* above the panel, so it shows when it overlaps on mobile */
       left: auto;
       right: calc(var(--panel-inset) + 8px);
-      top: calc(var(--panel-inset) + var(--tab-h) + var(--chrome-gap) + 8px);
+      top: calc(var(--panel-top) + 8px);
       width: 32px;
       min-height: 32px;
       font-size: 16px;
@@ -324,9 +328,6 @@
   @media (max-width: 640px) {
     :root { --tab-h: 44px; } /* full touch target; panel bottom follows */
     .chrome { font-size: 13px; padding: 0 11px; }
-    /* On a phone the panel is nearly full width, so it would cover the two
-       top buttons. Start it below them, mirroring the bottom clearance. */
-    .modal { top: calc(var(--panel-inset) + var(--tab-h) + var(--chrome-gap)); }
   }
 
   /* ---------- Panel views ---------- */
@@ -414,6 +415,11 @@
 
   /* About */
   .panel-title { margin: 1rem 0 .6rem; font-size: 18px; font-weight: 700; }
+  .panel-credits {
+    padding-top: 1rem;
+    border-top: 1px solid rgba(0,0,0,.18);
+  }
+  .panel-credits .k { opacity: .65; }
   .panel-body { font-size: 15px; line-height: 1.6; }
   .panel-body p { margin: 0 0 1em; }
   .panel-media {
@@ -474,10 +480,32 @@
 
       <div class="panel-view panel-prose panel-about" id="viewAbout">
         <div class="panel-media"><span>Photo of Alistair</span></div>
-        <h2 class="panel-title">About me</h2>
+        <h2 class="panel-title">About</h2>
         <div class="panel-body">
-          <p>[Placeholder — replace with Alistair's own copy. Background, the
-             studios he works out of, how he likes to work with artists.]</p>
+          <p>Ali is the longest standing JBJ engineer and has accrued an
+             impressive credits list along the way. After studying Music
+             Production at Leeds College of Music, and Audio Engineering at
+             SAE Institute, Ali joined the JBJ team and quickly became a core
+             member.</p>
+          <p>He was a big part of the studio build, personally wiring the SSL,
+             patchbay and monitoring systems. There is little he doesn’t know
+             about the inner workings of the studio.</p>
+          <p>His diverse range of credits represent his eclectic taste in
+             music. Not only can Ali boast a list of engineering credits for
+             some of the biggest current names in music (Sabrina Carpenter,
+             The 1975, Olivia Rodrigo), but he’s also been lucky enough to
+             work extensively under rock and roll hall of famers such as Iggy
+             Pop, Ronnie Wood and Tony Visconti.</p>
+          <p>He’s constantly being selected to work on projects out of the
+             best studios in the world and has held long term residencies at
+             both Abbey Road Studios and RAK.</p>
+          <p>Ali’s calm, lighthearted approach and ability to cope well under
+             immense pressure makes him a trusted favourite with major labels.
+             He continues to love what he does and strives for the most
+             interesting sonics possible.</p>
+          <p class="panel-credits"><span class="k">Credits include:</span>
+             Fred Again, Tom Misch, Charli XCX, Doja Cat, Elmiene, Ambré,
+             Burna Boy, Calum Scott, Sigrid.</p>
         </div>
       </div>
 
