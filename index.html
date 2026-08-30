@@ -5,10 +5,13 @@
 <title>Album Wall Hero — Prototype</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<!-- Web Awesome kit. The loader auto-registers any <wa-*> element used on the
-     page, so <wa-scroller> needs no separate import. Used for the panel's
-     scroller: hides the scrollbar and fades the edges to signal more content. -->
-<link rel="stylesheet" href="https://ka-p.webawesome.com/kit/b9bfcf2dca544e85/webawesome@3.12.0/styles/webawesome.css">
+<!-- Web Awesome kit loader. Auto-registers any <wa-*> element on the page, so
+     <wa-scroller> needs no separate import.
+
+     Deliberately WITHOUT the kit's styles/webawesome.css: that is a global
+     reset for sites built entirely on Web Awesome, and it compressed our
+     list rows from 75px to 43px so the text overlapped. The component's own
+     styling lives in its shadow DOM, so it works without it. -->
 <script type="module" src="https://ka-p.webawesome.com/kit/b9bfcf2dca544e85/webawesome@3.12.0/webawesome.loader.js"></script>
 <style>
   :root {
@@ -194,6 +197,10 @@
     height: 100%;
     overscroll-behavior: contain;
   }
+  /* The component sizes its inner scroll box to its content, so it overflowed
+     the host and got clipped instead of scrolling. Pinning it to the host's
+     height is what actually makes it scroll. */
+  #panelScroller::part(content) { height: 100%; }
   .modal-content .modal-line {
     margin: 0;
     font-weight: 700;
