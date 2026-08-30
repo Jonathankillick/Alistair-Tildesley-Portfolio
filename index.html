@@ -11,7 +11,8 @@
        stop a fixed gap above the pill instead of running underneath it. */
     --tab-inset: clamp(.85rem, 2.5vw, 1.5rem); /* chrome's offset from bottom */
     --tab-h: 40px;                             /* chrome button height */
-    --panel-inset: 20px; /* panel's gap from the viewport, and from the pill */
+    --panel-inset: 20px; /* panel's gap from the viewport edge */
+    --chrome-gap: 5px;   /* panel's gap from the chrome buttons */
     --brand-red: #ff2600; /* sampled from the Frame 1 contact card artwork */
   }
   * { box-sizing: border-box; }
@@ -124,9 +125,9 @@
   .modal {
     position: fixed;
     top: var(--panel-inset);
-    /* Bottom edge clears the pill by --panel-inset rather than running
-       under it. */
-    bottom: calc(var(--tab-inset) + var(--tab-h) + var(--panel-inset));
+    /* Bottom edge sits just above the Selected work button rather than
+       running under it. */
+    bottom: calc(var(--tab-inset) + var(--tab-h) + var(--chrome-gap));
     /* A phone-sized card rather than a full-bleed sheet. Centred with auto
        margins against left/right 0, which leaves `transform` free for the
        grow animation. */
@@ -275,7 +276,7 @@
     .chrome { font-size: 13px; padding: 0 11px; }
     /* On a phone the panel is nearly full width, so it would cover the two
        top buttons. Start it below them, mirroring the bottom clearance. */
-    .modal { top: calc(var(--panel-inset) * 2 + var(--tab-h)); }
+    .modal { top: calc(var(--panel-inset) + var(--tab-h) + var(--chrome-gap)); }
   }
 
   /* ---------- Panel views ---------- */
@@ -750,11 +751,21 @@
   modalClose.addEventListener("click", closeModal);
 
   // ---- Fixed chrome ----
+  // Pressing a chrome button while its own view is showing minimises the
+  // panel; pressing it from any other view switches to that view instead of
+  // closing, so it never takes two presses to get where you asked for.
+  function toggleSitePanel(viewId, originEl) {
+    const showingThisView = modal.classList.contains("open") &&
+      document.getElementById(viewId).classList.contains("is-active");
+    if (showingThisView) closeModal();
+    else openSitePanel(viewId, originEl);
+  }
+
   const btnWork = document.getElementById("btnWork");
-  btnWork.addEventListener("click", () => openSitePanel("viewList", btnWork));
+  btnWork.addEventListener("click", () => toggleSitePanel("viewList", btnWork));
 
   const btnAbout = document.getElementById("btnAbout");
-  btnAbout.addEventListener("click", () => openSitePanel("viewAbout", btnAbout));
+  btnAbout.addEventListener("click", () => toggleSitePanel("viewAbout", btnAbout));
 
   document.getElementById("btnContact")
     .addEventListener("click", () => { window.location.href = CONTACT_MAILTO; });
