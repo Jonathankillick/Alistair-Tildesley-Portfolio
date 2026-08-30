@@ -338,23 +338,23 @@
   .field .k { opacity: .65; }
   .field .v { font-weight: 700; }
 
-  /* Short form (not a selected work): artwork leads at full width.
-     Long form (.is-selected): artwork shrinks to a thumbnail beside the
-     fields to make room for the story. */
-  .detail-head { display: grid; gap: 1rem; align-items: start; }
+  /* Every release leads with its cover at full width — the hero. Selected
+     works get the story below the fields; everything else just ends there. */
+  .detail-head {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+    align-items: start;
+  }
   .detail-thumb {
+    order: -1;          /* the cover sits above the fields */
+    width: 100%;
+    aspect-ratio: 1;
     background-size: cover;
     background-position: center;
     background-color: #d9d9d9;
     border-radius: 3px;
   }
-  #viewDetail:not(.is-selected) .detail-thumb {
-    order: -1;          /* artwork above the fields */
-    width: 100%;
-    aspect-ratio: 1;
-  }
-  #viewDetail.is-selected .detail-head { grid-template-columns: 1fr 46px; }
-  #viewDetail.is-selected .detail-thumb { width: 46px; height: 46px; }
 
   .detail-story {
     margin: 1.1rem 0 0;
@@ -365,7 +365,10 @@
   }
   .detail-story:empty { display: none; }
 
-  .detail-back {
+  /* Only offered on releases that are actually in the list — elsewhere it
+     invited you "back" to somewhere you had never been. The X closes. */
+  .detail-back { display: none; }
+  #viewDetail.is-selected .detail-back {
     display: block;
     width: 100%;
     margin-top: 1.4rem;
